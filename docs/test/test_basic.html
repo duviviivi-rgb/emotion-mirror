@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>基础测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 10px;
+            cursor: pointer;
+        }
+        .log {
+            background: #f0f0f0;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <h1>基础功能测试</h1>
+    
+    <div class="test-section">
+        <h2>1. 页面加载测试</h2>
+        <p>页面是否正常加载？</p>
+        <div id="loadLog" class="log">加载中...</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. 按钮点击测试</h2>
+        <button id="testBtn">点击我</button>
+        <div id="clickLog" class="log">点击按钮查看日志</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. DOM 元素测试</h2>
+        <div id="domLog" class="log">DOM 元素测试中...</div>
+    </div>
+    
+    <div class="test-section">
+        <h2>4. JavaScript 执行测试</h2>
+        <div id="jsLog" class="log">JavaScript 测试中...</div>
+    </div>
+
+    <script>
+        // 页面加载测试
+        window.addEventListener('load', function() {
+            document.getElementById('loadLog').textContent = '✅ 页面加载完成 ' + new Date().toLocaleTimeString();
+            console.log('页面加载完成');
+        });
+        
+        // 按钮点击测试
+        document.getElementById('testBtn').addEventListener('click', function() {
+            document.getElementById('clickLog').textContent = '✅ 按钮点击成功 ' + new Date().toLocaleTimeString();
+            console.log('按钮点击成功');
+        });
+        
+        // DOM 元素测试
+        function testDOM() {
+            const elements = ['testBtn', 'loadLog', 'clickLog', 'domLog', 'jsLog'];
+            let log = 'DOM 元素测试结果：\n';
+            elements.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    log += `✅ ${id} 存在\n`;
+                } else {
+                    log += `❌ ${id} 不存在\n`;
+                }
+            });
+            document.getElementById('domLog').textContent = log;
+            console.log('DOM 元素测试完成');
+        }
+        
+        // JavaScript 执行测试
+        function testJavaScript() {
+            let log = 'JavaScript 执行测试：\n';
+            try {
+                const testVar = '测试变量';
+                const testNum = 123;
+                const testObj = { name: '测试' };
+                log += `✅ 变量声明成功\n`;
+                log += `✅ 算术运算：1+1=${1+1}\n`;
+                log += `✅ 对象操作：${testObj.name}\n`;
+                log += `✅ 函数执行成功\n`;
+            } catch (error) {
+                log += `❌ 执行错误：${error.message}\n`;
+            }
+            document.getElementById('jsLog').textContent = log;
+            console.log('JavaScript 测试完成');
+        }
+        
+        // 执行测试
+        window.addEventListener('DOMContentLoaded', function() {
+            testDOM();
+            testJavaScript();
+        });
+    </script>
+</body>
+</html>

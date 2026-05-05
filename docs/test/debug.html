@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>调试页面</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .error { color: red; }
+    .success { color: green; }
+    .info { color: blue; }
+    .log { margin: 5px 0; padding: 10px; border: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+  <h1>今日情绪镜 - 调试页面</h1>
+  
+  <div id="debugLog"></div>
+  
+  <script>
+    function log(message, type = 'info') {
+      const logDiv = document.getElementById('debugLog');
+      const entry = document.createElement('div');
+      entry.className = `log ${type}`;
+      entry.textContent = `${new Date().toLocaleTimeString()}: ${message}`;
+      logDiv.appendChild(entry);
+      console.log(message);
+    }
+    
+    function checkBrowserSupport() {
+      log('检查浏览器支持...', 'info');
+      
+      // 检查ES模块支持
+      if ('noModule' in document.createElement('script')) {
+        log('✅ 浏览器支持ES模块', 'success');
+      } else {
+        log('❌ 浏览器不支持ES模块', 'error');
+      }
+      
+      // 检查IndexedDB支持
+      if ('indexedDB' in window) {
+        log('✅ 浏览器支持IndexedDB', 'success');
+      } else {
+        log('❌ 浏览器不支持IndexedDB', 'error');
+      }
+      
+      // 检查Chart.js加载
+      if (typeof Chart !== 'undefined') {
+        log('✅ Chart.js加载成功', 'success');
+      } else {
+        log('❌ Chart.js加载失败', 'error');
+      }
+    }
+    
+    function loadModules() {
+      log('开始加载模块...', 'info');
+      
+      // 加载storage.js
+      import('./js/storage.js').then(module => {
+        log('✅ storage.js 加载成功', 'success');
+        try {
+          const storage = new module.default();
+          log('✅ IndexedDBManager 实例化成功', 'success');
+          storage.init().then(() => {
+            log('✅ IndexedDB 初始化成功', 'success');
+          }).catch(err => {
+            log(`❌ IndexedDB 初始化失败: ${err.message}`, 'error');
+          });
+        } catch (err) {
+          log(`❌ IndexedDBManager 实例化失败: ${err.message}`, 'error');
+        }
+      }).catch(err => {
+        log(`❌ storage.js 加载失败: ${err.message}`, 'error');
+      });
+      
+      // 加载emotion.js
+      import('./js/emotion.js').then(module => {
+        log('✅ emotion.js 加载成功', 'success');
+        try {
+          const analyzer = new module.EmotionAnalyzer();
+          log('✅ EmotionAnalyzer 实例化成功', 'success');
+          const result = analyzer.analyze('测试情绪分析');
+          log(`✅ 情绪分析测试成功: ${result.emotion}`, 'success');
+        } catch (err) {
+          log(`❌ EmotionAnalyzer 实例化失败: ${err.message}`, 'error');
+        }
+      }).catch(err => {
+        log(`❌ emotion.js 加载失败: ${err.message}`, 'error');
+      });
+      
+      // 加载charts.js
+      import('./js/charts.js').then(module => {
+        log('✅ charts.js 加载成功', 'success');
+        try {
+          const renderer = new module.default();
+          log('✅ ChartRenderer 实例化成功', 'success');
+        } catch (err) {
+          log(`❌ ChartRenderer 实例化失败: ${err.message}`, 'error');
+        }
+      }).catch(err => {
+        log(`❌ charts.js 加载失败: ${err.message}`, 'error');
+      });
+      
+      // 加载ui.js
+      import('./js/ui.js').then(module => {
+        log('✅ ui.js 加载成功', 'success');
+        try {
+          const ui = new module.default();
+          log('✅ UIManager 实例化成功', 'success');
+        } catch (err) {
+          log(`❌ UIManager 实例化失败: ${err.message}`, 'error');
+        }
+      }).catch(err => {
+        log(`❌ ui.js 加载失败: ${err.message}`, 'error');
+      });
+      
+      // 加载app.js
+      import('./js/app.js').then(module => {
+        log('✅ app.js 加载成功', 'success');
+        try {
+          const app = new module.EmotionMirrorApp();
+          log('✅ EmotionMirrorApp 实例化成功', 'success');
+          app.init().then(() => {
+            log('✅ 应用初始化成功', 'success');
+          }).catch(err => {
+            log(`❌ 应用初始化失败: ${err.message}`, 'error');
+          });
+        } catch (err) {
+          log(`❌ EmotionMirrorApp 实例化失败: ${err.message}`, 'error');
+        }
+      }).catch(err => {
+        log(`❌ app.js 加载失败: ${err.message}`, 'error');
+      });
+    }
+    
+    // 检查网络连接
+    function checkNetwork() {
+      log('检查网络连接...', 'info');
+      if (navigator.onLine) {
+        log('✅ 网络连接正常', 'success');
+      } else {
+        log('❌ 网络连接异常', 'error');
+      }
+    }
+    
+    // 页面加载完成后执行
+    window.addEventListener('DOMContentLoaded', () => {
+      log('页面加载完成，开始诊断', 'info');
+      checkBrowserSupport();
+      checkNetwork();
+      loadModules();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<!-- Skills Optimization Page - MoodMirror -->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>技能优化中心 - 今日情绪镜</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #008B8B;
+      --primary-light: #20B2AA;
+      --secondary: #FF8C69;
+      --accent: #FFD700;
+      --background: #F8FAFC;
+      --text: #334155;
+      --text-light: #64748B;
+      --border: #E2E8F0;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      --radius: 12px;
+      --radius-lg: 16px;
+      --danger: #EF4444;
+      --warning: #F59E0B;
+      --success: #10B981;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--background);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding: 60px 20px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      border-radius: var(--radius-lg);
+      color: white;
+      box-shadow: var(--shadow);
+    }
+
+    .header-content {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 36px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      font-size: 18px;
+      opacity: 0.9;
+      margin-bottom: 24px;
+    }
+
+    .skill-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 24px;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      backdrop-filter: blur(10px);
+    }
+
+    .section {
+      margin-bottom: 60px;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .section-title {
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 12px;
+    }
+
+    .section-description {
+      font-size: 16px;
+      color: var(--text-light);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .skill-categories {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+      margin-top: 40px;
+    }
+
+    .category-card {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: var(--shadow);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .category-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .category-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .category-icon {
+      width: 48px;
+      height: 48px;
+      background: var(--primary-light);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: white;
+    }
+
+    .category-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .skill-list {
+      list-style: none;
+    }
+
+    .skill-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .skill-item:last-child {
+      border-bottom: none;
+    }
+
+    .skill-name {
+      font-weight: 500;
+    }
+
+    .skill-level {
+      font-size: 14px;
+      color: var(--text-light);
+    }
+
+    .charts-section {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 40px;
+      box-shadow: var(--shadow);
+    }
+
+    .chart-container {
+      position: relative;
+      height: 400px;
+      margin: 40px 0;
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 40px;
+      margin-top: 40px;
+    }
+
+    .projects-section {
+      margin-top: 60px;
+    }
+
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 24px;
+      margin-top: 40px;
+    }
+
+    .project-card {
+      background: white;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .project-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+    }
+
+    .project-image {
+      width: 100%;
+      height: 200px;
+      background: linear-gradient(135deg, var(--primary-light), var(--secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      color: white;
+    }
+
+    .project-content {
+      padding: 24px;
+    }
+
+    .project-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .project-description {
+      color: var(--text-light);
+      margin-bottom: 16px;
+    }
+
+    .project-skills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .project-skill {
+      background: var(--background);
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    .path-section {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 40px;
+      box-shadow: var(--shadow);
+    }
+
+    .path-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      margin-top: 40px;
+    }
+
+    .path-step {
+      display: flex;
+      gap: 20px;
+      position: relative;
+    }
+
+    .path-step:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      left: 24px;
+      top: 48px;
+      bottom: -24px;
+      width: 2px;
+      background: var(--border);
+    }
+
+    .step-number {
+      width: 48px;
+      height: 48px;
+      background: var(--primary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .step-content {
+      flex: 1;
+    }
+
+    .step-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .step-description {
+      color: var(--text-light);
+    }
+
+    .step-skills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .step-skill {
+      background: var(--background);
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    footer {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 40px;
+      text-align: center;
+      margin-top: 60px;
+      box-shadow: var(--shadow);
+    }
+
+    .footer-content {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .footer-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 16px;
+    }
+
+    .footer-description {
+      color: var(--text-light);
+      margin-bottom: 24px;
+    }
+
+    .cta-button {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white;
+      padding: 16px 32px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cta-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 139, 139, 0.3);
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        padding: 10px;
+      }
+
+      header {
+        padding: 40px 20px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+
+      .section-title {
+        font-size: 24px;
+      }
+
+      .skill-categories {
+        grid-template-columns: 1fr;
+      }
+
+      .chart-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .projects-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .charts-section,
+      .path-section {
+        padding: 24px;
+      }
+
+      .chart-container {
+        height: 300px;
+      }
+
+      .path-step {
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .path-step:not(:last-child)::before {
+        left: 50%;
+        top: 60px;
+        bottom: -16px;
+        transform: translateX(-50%);
+      }
+
+      .step-number {
+        align-self: center;
+      }
+
+      .step-content {
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 480px) {
+      header {
+        padding: 30px 16px;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      .subtitle {
+        font-size: 16px;
+      }
+
+      .section-title {
+        font-size: 20px;
+      }
+
+      .category-card {
+        padding: 24px;
+      }
+
+      .charts-section,
+      .path-section {
+        padding: 16px;
+      }
+
+      .chart-container {
+        height: 250px;
+      }
+
+      .project-card {
+        margin-bottom: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-content">
+        <h1>技能优化中心</h1>
+        <p class="subtitle">专注于 UI-UX-MAX PRO 和 FRONTEND design 技能提升</p>
+        <div class="skill-badges">
+          <span class="badge">UI/UX Design</span>
+          <span class="badge">Frontend Development</span>
+          <span class="badge">Responsive Design</span>
+          <span class="badge">User Research</span>
+          <span class="badge">Prototyping</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="section-header">
+        <h2 class="section-title">技能分类</h2>
+        <p class="section-description">探索我们的核心技能领域，每个领域都包含专业的技能集合和熟练度评估</p>
+      </div>
+      <div class="skill-categories">
+        <div class="category-card">
+          <div class="category-header">
+            <div class="category-icon">🎨</div>
+            <h3 class="category-title">UI-UX-MAX PRO</h3>
+          </div>
+          <ul class="skill-list">
+            <li class="skill-item">
+              <span class="skill-name">用户研究</span>
+              <span class="skill-level">专家</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">信息架构</span>
+              <span class="skill-level">专家</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">交互设计</span>
+              <span class="skill-level">专家</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">视觉设计</span>
+              <span class="skill-level">专家</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">原型设计</span>
+              <span class="skill-level">专家</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">用户测试</span>
+              <span class="skill-level">专家</span>
+            </li>
+          </ul>
+        </div>
+        <div class="category-card">
+          <div class="category-header">
+            <div class="category-icon">💻</div>
+            <h3 class="category-title">FRONTEND Design</h3>
+          </div>
+          <ul class="skill-list">
+            <li class="skill-item">
+              <span class="skill-name">HTML5</span>
+              <span class="skill-level">专家</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">CSS3</span>
+              <span class="skill-level">专家</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">JavaScript</span>
+              <span class="skill-level">专家</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">响应式设计</span>
+              <span class="skill-level">专家</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">前端框架</span>
+              <span class="skill-level">高级</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">性能优化</span>
+              <span class="skill-level">高级</span>
+            </li>
+          </ul>
+        </div>
+        <div class="category-card">
+          <div class="category-header">
+            <div class="category-icon">🚀</div>
+            <h3 class="category-title">工具与技术</h3>
+          </div>
+          <ul class="skill-list">
+            <li class="skill-item">
+              <span class="skill-name">Figma</span>
+              <span class="skill-level">专家</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">Adobe XD</span>
+              <span class="skill-level">高级</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">Sketch</span>
+              <span class="skill-level">高级</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">VS Code</span>
+              <span class="skill-level">专家</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">Git</span>
+              <span class="skill-level">高级</span>
+            </li>
+            <li class="skill-item">
+              <span class="skill-name">Chart.js</span>
+              <span class="skill-level">专家</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <h2 class="section-title">技能熟练度</h2>
+        <p class="section-description">通过数据可视化了解技能掌握程度和发展趋势</p>
+      </div>
+      <div class="charts-section">
+        <div class="chart-grid">
+          <div>
+            <h3 style="margin-bottom: 20px; text-align: center;">UI-UX-MAX PRO 技能熟练度</h3>
+            <div class="chart-container">
+              <canvas id="uiUxChart"></canvas>
+            </div>
+          </div>
+          <div>
+            <h3 style="margin-bottom: 20px; text-align: center;">FRONTEND Design 技能熟练度</h3>
+            <div class="chart-container">
+              <canvas id="frontendChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section projects-section">
+      <div class="section-header">
+        <h2 class="section-title">项目案例</h2>
+        <p class="section-description">查看我们的代表性项目，展示技能的实际应用</p>
+      </div>
+      <div class="projects-grid">
+        <div class="project-card">
+          <div class="project-image">🪞</div>
+          <div class="project-content">
+            <h3 class="project-title">今日情绪镜</h3>
+            <p class="project-description">基于CBT认知行为疗法的AI情绪管理助手，帮助用户识别、理解和管理日常情绪。</p>
+            <div class="project-skills">
+              <span class="project-skill">UI/UX设计</span>
+              <span class="project-skill">前端开发</span>
+              <span class="project-skill">响应式设计</span>
+              <span class="project-skill">Chart.js</span>
+            </div>
+          </div>
+        </div>
+        <div class="project-card">
+          <div class="project-image">📊</div>
+          <div class="project-content">
+            <h3 class="project-title">数据可视化平台</h3>
+            <p class="project-description">企业级数据可视化解决方案，提供直观的数据展示和分析工具。</p>
+            <div class="project-skills">
+              <span class="project-skill">数据可视化</span>
+              <span class="project-skill">前端开发</span>
+              <span class="project-skill">Chart.js</span>
+              <span class="project-skill">响应式设计</span>
+            </div>
+          </div>
+        </div>
+        <div class="project-card">
+          <div class="project-image">📱</div>
+          <div class="project-content">
+            <h3 class="project-title">移动应用界面</h3>
+            <p class="project-description">现代化移动应用界面设计，注重用户体验和交互流畅度。</p>
+            <div class="project-skills">
+              <span class="project-skill">UI设计</span>
+              <span class="project-skill">UX设计</span>
+              <span class="project-skill">移动设计</span>
+              <span class="project-skill">原型设计</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <h2 class="section-title">技能提升路径</h2>
+        <p class="section-description">清晰的学习路径，帮助你系统性提升技能水平</p>
+      </div>
+      <div class="path-section">
+        <div class="path-steps">
+          <div class="path-step">
+            <div class="step-number">1</div>
+            <div class="step-content">
+              <h3 class="step-title">基础掌握</h3>
+              <p class="step-description">学习UI/UX设计原理和前端基础技术，建立扎实的技能基础。</p>
+              <div class="step-skills">
+                <span class="step-skill">HTML/CSS基础</span>
+                <span class="step-skill">设计原理</span>
+                <span class="step-skill">用户体验基础</span>
+              </div>
+            </div>
+          </div>
+          <div class="path-step">
+            <div class="step-number">2</div>
+            <div class="step-content">
+              <h3 class="step-title">技能深化</h3>
+              <p class="step-description">深入学习高级UI/UX设计技巧和前端开发技术，提升专业能力。</p>
+              <div class="step-skills">
+                <span class="step-skill">响应式设计</span>
+                <span class="step-skill">交互设计</span>
+                <span class="step-skill">JavaScript进阶</span>
+              </div>
+            </div>
+          </div>
+          <div class="step-step">
+            <div class="step-number">3</div>
+            <div class="step-content">
+              <h3 class="step-title">项目实践</h3>
+              <p class="step-description">通过实际项目实践，应用所学技能，积累实战经验。</p>
+              <div class="step-skills">
+                <span class="step-skill">项目开发</span>
+                <span class="step-skill">团队协作</span>
+                <span class="step-skill">版本控制</span>
+              </div>
+            </div>
+          </div>
+          <div class="step-step">
+            <div class="step-number">4</div>
+            <div class="step-content">
+              <h3 class="step-title">专家级别</h3>
+              <p class="step-description">掌握高级设计思维和前端架构，成为领域专家。</p>
+              <div class="step-skills">
+                <span class="step-skill">设计系统</span>
+                <span class="step-skill">性能优化</span>
+                <span class="step-skill">前端架构</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="footer-content">
+        <h3 class="footer-title">开始你的技能提升之旅</h3>
+        <p class="footer-description">无论你是初学者还是有经验的专业人士，我们都能帮助你提升UI-UX和前端技能，实现职业目标。</p>
+        <button class="cta-button">开始学习</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // 初始化图表
+    document.addEventListener('DOMContentLoaded', function() {
+      // UI-UX-MAX PRO 技能熟练度图表
+      const uiUxCtx = document.getElementById('uiUxChart').getContext('2d');
+      new Chart(uiUxCtx, {
+        type: 'radar',
+        data: {
+          labels: ['用户研究', '信息架构', '交互设计', '视觉设计', '原型设计', '用户测试'],
+          datasets: [{
+            label: '当前熟练度',
+            data: [95, 90, 92, 88, 94, 91],
+            backgroundColor: 'rgba(0, 139, 139, 0.2)',
+            borderColor: 'rgba(0, 139, 139, 1)',
+            borderWidth: 2,
+            pointBackgroundColor: 'rgba(0, 139, 139, 1)',
+            pointBorderColor: '#fff',
+            pointHoverBackgroundColor: '#fff',
+            pointHoverBorderColor: 'rgba(0, 139, 139, 1)'
+          }]
+        },
+        options: {
+          scales: {
+            r: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                stepSize: 20
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              display: false
+            }
+          }
+        }
+      });
+
+      // FRONTEND Design 技能熟练度图表
+      const frontendCtx = document.getElementById('frontendChart').getContext('2d');
+      new Chart(frontendCtx, {
+        type: 'radar',
+        data: {
+          labels: ['HTML5', 'CSS3', 'JavaScript', '响应式设计', '前端框架', '性能优化'],
+          datasets: [{
+            label: '当前熟练度',
+            data: [92, 90, 88, 94, 85, 82],
+            backgroundColor: 'rgba(255, 140, 105, 0.2)',
+            borderColor: 'rgba(255, 140, 105, 1)',
+            borderWidth: 2,
+            pointBackgroundColor: 'rgba(255, 140, 105, 1)',
+            pointBorderColor: '#fff',
+            pointHoverBackgroundColor: '#fff',
+            pointHoverBorderColor: 'rgba(255, 140, 105, 1)'
+          }]
+        },
+        options: {
+          scales: {
+            r: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                stepSize: 20
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              display: false
+            }
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<!-- MoodMirror - 情绪追踪与管理应用 -->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>今日情绪镜 - 每天3分钟，看见真实的自己</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #008B8B;
+      --primary-light: #20B2AA;
+      --secondary: #FF8C69;
+      --accent: #FFD700;
+      --background: #FFF8F0;
+      --text: #333333;
+      --text-light: #666666;
+      --border: #E8E8E8;
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      --radius: 12px;
+      --radius-lg: 16px;
+      --danger: #E74C3C;
+      --warning: #F39C12;
+      --success: #27AE60;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--background);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 30px;
+      padding: 20px;
+      background: white;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .logo-icon {
+      font-size: 32px;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .tagline {
+      color: var(--text-light);
+      font-size: 16px;
+    }
+
+    .settings {
+      margin-top: 16px;
+    }
+
+    .settings select {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+      font-size: 14px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 30px;
+      margin-bottom: 30px;
+    }
+
+    .left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    @media (max-width: 992px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input-section {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .input-label {
+      display: block;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .input-wrapper {
+      position: relative;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      padding: 16px;
+      border: 2px solid #E8E8E8;
+      border-radius: var(--radius);
+      font-size: 16px;
+      resize: vertical;
+      transition: border-color 0.3s, box-shadow 0.3s;
+      font-family: inherit;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0, 139, 139, 0.1);
+    }
+
+    .char-count {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      font-size: 12px;
+      color: var(--text-light);
+    }
+
+    .char-count.warning {
+      color: var(--warning);
+    }
+
+    .char-count.danger {
+      color: var(--danger);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 16px 32px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+      margin-top: 16px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 139, 139, 0.3);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary.loading {
+      position: relative;
+      color: transparent;
+    }
+
+    .btn-primary.loading::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 20px;
+      height: 20px;
+      margin: -10px 0 0 -10px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .shortcut-hint {
+      font-size: 14px;
+      color: var(--text-light);
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .result-section {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      display: none;
+    }
+
+    .result-section.show {
+      display: block;
+    }
+
+    .emotion-header {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .emotion-icon {
+      font-size: 64px;
+      animation: bounce 2s ease-in-out infinite;
+    }
+
+    @keyframes bounce {
+      0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-10px); }
+      60% { transform: translateY(-5px); }
+    }
+
+    .emotion-icon.animate {
+      animation: bounce 1s ease-out;
+    }
+
+    .emotion-info h2 {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .emotion-intensity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .intensity-bar {
+      flex: 1;
+      height: 8px;
+      background: #E8E8E8;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .intensity-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 1s ease-out;
+    }
+
+    .intensity-text {
+      font-size: 14px;
+      font-weight: 500;
+      min-width: 80px;
+    }
+
+    .result-item {
+      margin-bottom: 20px;
+    }
+
+    .result-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .result-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-light);
+      margin-bottom: 8px;
+    }
+
+    .result-label .icon {
+      font-size: 16px;
+    }
+
+    .result-content {
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--text);
+      background: #F9F9F9;
+      padding: 16px;
+      border-radius: var(--radius);
+    }
+
+    .chart-section {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      display: none;
+    }
+
+    .chart-section.show {
+      display: block;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .chart-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .chart-controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chart-btn {
+      padding: 6px 12px;
+      background: #F0F0F0;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .chart-btn:hover {
+      background: #E0E0E0;
+    }
+
+    .chart-btn.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    .chart-container {
+      height: 300px;
+    }
+
+    .goal-section {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .goal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .goal-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .goal-progress {
+      font-size: 14px;
+      color: var(--text-light);
+    }
+
+    .goal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .goal-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      background: #F9F9F9;
+      border-radius: var(--radius);
+      transition: background-color 0.2s;
+    }
+
+    .goal-item:hover {
+      background: #F0F0F0;
+    }
+
+    .goal-checkbox {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .goal-text {
+      flex: 1;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+
+    .goal-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-small {
+      padding: 4px 8px;
+      border: none;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .btn-small.danger {
+      background: #FFE5E5;
+      color: var(--danger);
+    }
+
+    .btn-small.danger:hover {
+      background: #FFD0D0;
+    }
+
+    .history-section {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .history-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .history-toggle {
+      font-size: 14px;
+      color: var(--text-light);
+      transition: transform 0.3s;
+    }
+
+    .history-toggle.expanded {
+      transform: rotate(180deg);
+    }
+
+    .history-list {
+      display: none;
+      margin-top: 16px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .history-list.show {
+      display: block;
+    }
+
+    .history-item {
+      padding: 16px;
+      background: #F9F9F9;
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .history-item:hover {
+      background: #F0F0F0;
+    }
+
+    .history-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .history-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .history-emotion {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .history-time {
+      font-size: 12px;
+      color: var(--text-light);
+    }
+
+    .history-preview {
+      font-size: 13px;
+      color: var(--text-light);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .empty-history {
+      text-align: center;
+      padding: 32px;
+      color: var(--text-light);
+      font-size: 14px;
+    }
+
+    .empty-history .icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+
+    .export-import-section {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .export-import-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .export-import-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .export-import-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      padding: 8px 16px;
+      background: #F0F0F0;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: #E0E0E0;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 20px;
+      margin-top: 30px;
+      background: white;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+    }
+
+    .footer p {
+      font-size: 14px;
+      color: var(--text-light);
+    }
+
+    .footer .disclaimer {
+      font-weight: bold;
+      color: var(--danger);
+      margin-top: 8px;
+    }
+
+    .reminder {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 16px 20px;
+      border-radius: var(--radius);
+      color: white;
+      font-size: 14px;
+      font-weight: 500;
+      z-index: 1000;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .reminder.success {
+      background: var(--success);
+    }
+
+    .reminder.error {
+      background: var(--danger);
+    }
+
+    .reminder.warning {
+      background: var(--warning);
+    }
+
+    .analysis-section {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-top: 24px;
+      display: none;
+    }
+
+    .analysis-section.show {
+      display: block;
+    }
+
+    .analysis-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .analysis-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .analysis-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .analysis-tab-content {
+      min-height: 300px;
+    }
+
+    .analysis-tab-content > div {
+      display: none;
+    }
+
+    .analysis-tab-content > div.show {
+      display: block;
+    }
+
+    .calendar-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s, visibility 0.3s;
+    }
+
+    .calendar-overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .calendar-container {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      width: 90%;
+      max-width: 500px;
+      max-height: 80vh;
+      overflow-y: auto;
+      transform: translateY(-20px);
+      transition: transform 0.3s;
+    }
+
+    .calendar-overlay.show .calendar-container {
+      transform: translateY(0);
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .calendar-nav {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .calendar-nav button {
+      padding: 6px 12px;
+      background: #F0F0F0;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .calendar-day {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 14px;
+      position: relative;
+    }
+
+    .calendar-day:hover {
+      background: #F0F0F0;
+    }
+
+    .calendar-day.empty {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    .calendar-day.today {
+      background: var(--primary-light);
+      color: white;
+      font-weight: 600;
+    }
+
+    .calendar-day.selected {
+      background: var(--primary);
+      color: white;
+      font-weight: 600;
+    }
+
+    .calendar-day.range-start {
+      border-radius: 8px 0 0 8px;
+    }
+
+    .calendar-day.range-end {
+      border-radius: 0 8px 8px 0;
+    }
+
+    .calendar-day.range-middle {
+      border-radius: 0;
+    }
+
+    .calendar-day.weekend {
+      color: var(--danger);
+    }
+
+    .calendar-day.holiday {
+      background: #FFF3E0;
+      color: var(--warning);
+    }
+
+    .calendar-day.has-data {
+      position: relative;
+    }
+
+    .calendar-day.has-data::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      width: 4px;
+      height: 4px;
+      background: var(--primary);
+      border-radius: 50%;
+    }
+
+    .calendar-weekday {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-light);
+      padding: 8px 0;
+    }
+
+    .calendar-selection-info {
+      background: #F9F9F9;
+      padding: 12px;
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+    }
+
+    .calendar-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        padding: 10px;
+      }
+
+      .header {
+        padding: 16px;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      .input-section,
+      .result-section,
+      .chart-section,
+      .history-section,
+      .export-import-section,
+      .goal-section {
+        padding: 16px;
+      }
+
+      .emotion-icon {
+        font-size: 48px;
+      }
+
+      .chart-container {
+        height: 250px;
+      }
+    }
+
+    .emotion-happy { --emotion-color: #2ECC71; }
+    .emotion-calm { --emotion-color: #3498DB; }
+    .emotion-sad { --emotion-color: #9B59B6; }
+    .emotion-anxious { --emotion-color: #F39C12; }
+    .emotion-angry { --emotion-color: #E74C3C; }
+    .emotion-fear { --emotion-color: #9C27B0; }
+    .emotion-disgust { --emotion-color: #4CAF50; }
+    .emotion-surprise { --emotion-color: #FF9800; }
+    .emotion-confused { --emotion-color: #95A5A6; }
+    .emotion-resentful { --emotion-color: #E91E63; }
+    .emotion-inferior { --emotion-color: #7B68EE; }
+    .emotion-gratitude { --emotion-color: #8BC34A; }
+    .emotion-jealousy { --emotion-color: #FFC107; }
+    .emotion-loneliness { --emotion-color: #607D8B; }
+    .emotion-guilt { --emotion-color: #673AB7; }
+
+    .intensity-fill.emotion-happy { background: #2ECC71; }
+    .intensity-fill.emotion-calm { background: #3498DB; }
+    .intensity-fill.emotion-sad { background: #9B59B6; }
+    .intensity-fill.emotion-anxious { background: #F39C12; }
+    .intensity-fill.emotion-angry { background: #E74C3C; }
+    .intensity-fill.emotion-fear { background: #9C27B0; }
+    .intensity-fill.emotion-disgust { background: #4CAF50; }
+    .intensity-fill.emotion-surprise { background: #FF9800; }
+    .intensity-fill.emotion-confused { background: #95A5A6; }
+    .intensity-fill.emotion-resentful { background: #E91E63; }
+    .intensity-fill.emotion-inferior { background: #7B68EE; }
+    .intensity-fill.emotion-gratitude { background: #8BC34A; }
+    .intensity-fill.emotion-jealousy { background: #FFC107; }
+    .intensity-fill.emotion-loneliness { background: #607D8B; }
+    .intensity-fill.emotion-guilt { background: #673AB7; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <span class="logo-icon">🪞</span>
+        <h1>今日情绪镜</h1>
+      </div>
+      <p class="tagline">每天3分钟，看见真实的自己</p>
+      <div class="settings" id="settings">
+        <select id="analysisMode" style="padding: 6px 12px; border-radius: 6px; border: 1px solid #ddd;">
+          <option value="local">免费分析 (开源模型)</option>
+          <option value="ai">AI分析 (阿里百炼)</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="layout">
+      <div class="left-column">
+        <section class="input-section">
+          <label class="input-label">此刻，你在想什么？</label>
+          <div class="input-wrapper">
+            <textarea
+              id="emotionInput"
+              placeholder="写下今天发生的事，或者此刻的感受..."
+              maxlength="2000"
+            ></textarea>
+            <span class="char-count" id="charCount">0 / 2000</span>
+          </div>
+          <button class="btn-primary" id="analyzeBtn">开始分析</button>
+          <p class="shortcut-hint">快捷键：<kbd>Ctrl</kbd> + <kbd>Enter</kbd></p>
+        </section>
+
+        <section class="result-section" id="resultSection">
+          <div class="emotion-header">
+            <span class="emotion-icon" id="emotionIcon">😊</span>
+            <div class="emotion-info">
+              <h2 id="emotionName">开心</h2>
+              <div class="emotion-intensity">
+                <div class="intensity-bar">
+                  <div class="intensity-fill" id="intensityFill" style="width: 50%"></div>
+                </div>
+                <span class="intensity-text" id="intensityText">强度 5/10</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="result-item">
+            <div class="result-label"><span class="icon">💭</span> 情绪解读</div>
+            <div class="result-content" id="analysisContent">
+              你的感受是真实的，情绪是我们内心世界的重要信号。
+            </div>
+          </div>
+
+          <div class="result-item">
+            <div class="result-label"><span class="icon">🧠</span> 认知模式</div>
+            <div class="result-content" id="cognitiveContent">
+              这是一种常见的思维模式。
+            </div>
+          </div>
+
+          <div class="result-item">
+            <div class="result-label"><span class="icon">🔍</span> 认知扭曲</div>
+            <div class="result-content" id="distortionContent">
+              未检测到明显的认知扭曲。
+            </div>
+          </div>
+
+          <div class="result-item">
+            <div class="result-label"><span class="icon">🌙</span> 今晚行动</div>
+            <div class="result-content" id="actionContent">
+              给自己一个温柔的拥抱。
+            </div>
+          </div>
+        </section>
+
+        <section class="chart-section" id="chartSection">
+          <div class="chart-header">
+            <h3 class="chart-title">📊 CBT 分析图谱</h3>
+            <div class="chart-controls">
+              <button class="chart-btn" id="zoomInBtn">放大</button>
+              <button class="chart-btn" id="zoomOutBtn">缩小</button>
+              <button class="chart-btn" id="resetBtn">重置</button>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="radarChart"></canvas>
+          </div>
+        </section>
+
+        <section class="chart-section" id="trendChartSection">
+          <div class="chart-header">
+            <h3 class="chart-title">📈 30天情绪趋势</h3>
+            <div class="chart-controls">
+              <button class="chart-btn" id="calendarBtn">📅 时间选择</button>
+              <button class="chart-btn" id="toggleGoalDataBtn">🎯 目标数据</button>
+              <button class="chart-btn" id="showAnalysisBtn">📊 分析报告</button>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </section>
+
+        <section class="goal-section">
+          <div class="goal-header">
+            <h3 class="goal-title">🎯 情绪改善目标</h3>
+            <span class="goal-progress" id="goalProgress">完成进度: 0/0</span>
+          </div>
+          <div class="goal-list" id="goalList"></div>
+        </section>
+      </div>
+
+      <div class="right-column">
+        <section class="history-section" id="historySection">
+          <div class="history-header" id="historyHeader">
+            <h3 class="history-title"><span>📝</span> 历史记录</h3>
+            <span class="history-toggle" id="historyToggle">▼</span>
+          </div>
+          <div class="history-list" id="historyList"></div>
+        </section>
+
+        <section class="export-import-section">
+          <div class="export-import-header">
+            <h3 class="export-import-title">📤 数据管理</h3>
+            <div class="export-import-buttons">
+              <button class="btn-secondary" id="exportBtn">导出数据</button>
+              <button class="btn-secondary" id="importBtn">导入数据</button>
+              <input type="file" id="importFile" style="display: none;" accept=".json">
+            </div>
+          </div>
+          <p style="font-size: 14px; color: var(--text-light);">导出数据为 JSON 格式，可用于备份或迁移。</p>
+        </section>
+      </div>
+    </div>
+
+    <section class="analysis-section" id="analysisSection" style="display: none;">
+      <div class="analysis-header">
+        <h3 class="analysis-title">📊 情绪与目标分析</h3>
+        <button class="btn-small danger" id="closeAnalysisBtn">关闭</button>
+      </div>
+      <div class="analysis-content">
+        <div class="analysis-tabs">
+          <button class="chart-btn active" data-tab="comparison">目标对比</button>
+          <button class="chart-btn" data-tab="impact">影响分析</button>
+          <button class="chart-btn" data-tab="trends">趋势分析</button>
+        </div>
+        <div class="analysis-tab-content">
+          <div id="comparisonTab">
+            <h4>完成 vs 未完成目标对比</h4>
+            <div class="chart-container" style="height: 300px;">
+              <canvas id="comparisonChart"></canvas>
+            </div>
+          </div>
+          <div id="impactTab" style="display: none;">
+            <h4>目标对情绪的影响</h4>
+            <div class="chart-container" style="height: 300px;">
+              <canvas id="impactChart"></canvas>
+            </div>
+          </div>
+          <div id="trendsTab" style="display: none;">
+            <h4>情绪与目标趋势分析</h4>
+            <div class="chart-container" style="height: 300px;">
+              <canvas id="trendsChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="calendar-overlay" id="calendarSection">
+      <div class="calendar-container">
+        <div class="calendar-header">
+          <h3>选择时间范围</h3>
+          <button class="btn-small danger" id="closeCalendarBtn">关闭</button>
+        </div>
+        <div class="calendar-nav">
+          <button id="prevMonthBtn">‹</button>
+          <h4 id="currentMonth"></h4>
+          <button id="nextMonthBtn">›</button>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+        <div class="calendar-selection-info" id="selectionRange">
+          请选择日期范围
+        </div>
+        <div class="calendar-actions">
+          <button class="btn-secondary" id="resetSelectionBtn">重置选择</button>
+          <button class="btn-secondary" id="applySelectionBtn">应用选择</button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <p>今日情绪镜 v2.0 | 基于 CBT 认知行为疗法</p>
+      <p class="disclaimer">仅供娱乐，不能替代专业心理咨询</p>
+    </footer>
+  </div>
+
+  <script>
+    const EMOTION_DATA = {
+      '开心': { emoji: '😊', color: '#2ECC71', class: 'emotion-happy' },
+      '平静': { emoji: '😌', color: '#3498DB', class: 'emotion-calm' },
+      '悲伤': { emoji: '😢', color: '#9B59B6', class: 'emotion-sad' },
+      '焦虑': { emoji: '😰', color: '#F39C12', class: 'emotion-anxious' },
+      '愤怒': { emoji: '😠', color: '#E74C3C', class: 'emotion-angry' },
+      '恐惧': { emoji: '😨', color: '#9C27B0', class: 'emotion-fear' },
+      '厌恶': { emoji: '🤢', color: '#4CAF50', class: 'emotion-disgust' },
+      '惊讶': { emoji: '😮', color: '#FF9800', class: 'emotion-surprise' },
+      '迷茫': { emoji: '😕', color: '#95A5A6', class: 'emotion-confused' },
+      '委屈': { emoji: '😤', color: '#E91E63', class: 'emotion-resentful' },
+      '自卑': { emoji: '😔', color: '#7B68EE', class: 'emotion-inferior' },
+      '感恩': { emoji: '🙏', color: '#8BC34A', class: 'emotion-gratitude' },
+      '嫉妒': { emoji: '😒', color: '#FFC107', class: 'emotion-jealousy' },
+      '孤独': { emoji: '😔', color: '#607D8B', class: 'emotion-loneliness' },
+      '内疚': { emoji: '😔', color: '#673AB7', class: 'emotion-guilt' }
+    };
+
+    const EMOTION_KEYWORDS = {
+      '开心': ['开心', '高兴', '快乐', '兴奋', '喜悦', '愉快', '欢乐', '愉悦', '满足', '幸福', '欣喜', '激动', '狂喜', '狂热', '陶醉'],
+      '平静': ['平静', '淡定', '放松', '舒畅', '安宁', '安静', '祥和', '轻松', '平和', '宁静', '安详', '从容', '专注'],
+      '悲伤': ['悲伤', '难过', '伤心', '沮丧', '失落', '绝望', '痛苦', '郁闷', '消沉', '哀伤', '悲痛'],
+      '焦虑': ['焦虑', '紧张', '担心', '不安', '恐惧', '害怕', '惶恐', '忧虑', '压力', '焦躁', '担忧', '恐慌'],
+      '愤怒': ['愤怒', '生气', '恼火', '烦躁', '怨恨', '恼怒', '不满', '愤慨', '火大', '暴怒'],
+      '恐惧': ['恐惧', '害怕', '惊慌', '惊恐', '畏惧', '胆战心惊'],
+      '厌恶': ['厌恶', '嫌恶', '反感', '恶心', '讨厌', '憎恶'],
+      '惊讶': ['惊讶', '惊奇', '诧异', '震惊', '意外'],
+      '迷茫': ['迷茫', '困惑', '不知所措', '无助', '彷徨', '疑惑', '迷失', '盲目'],
+      '委屈': ['委屈', '冤枉', '吃亏', '无奈', '受伤', '不平', '憋屈'],
+      '自卑': ['自卑', '不自信', '觉得自己不行', '自我怀疑', '自我否定', '无能', '没用'],
+      '感恩': ['感恩', '感激', '感谢', '感动'],
+      '嫉妒': ['嫉妒', '妒忌', '吃醋', '眼红'],
+      '孤独': ['孤独', '孤单', '寂寞', '孤立'],
+      '内疚': ['内疚', '愧疚', '自责', '悔恨']
+    };
+
+    const NEGATIVES = ['不', '没', '未', '别', '非', '无', '莫'];
+    const NEGATIVE_PHRASES = ['没有帮助', '没有用', '没用', '没帮助', '并没有', '但是', '可是', '然而'];
+
+    const CBT_RESPONSES = {
+      '开心': {
+        analysis: '你正在经历积极的情绪状态。这种开心感受值得被认可和珍惜。积极的情绪不仅让我们感到愉悦，还能拓宽我们的思维，增强创造力和问题解决能力。',
+        cognitive: '你的思维模式似乎偏向积极乐观。这种思维方式有助于建立良好的人际关系，提升自我效能感。继续保持这种积极的视角。',
+        action: '今晚可以花5分钟记录今天让你感到开心的3件事，这有助于增强积极情绪的感知能力。'
+      },
+      '平静': {
+        analysis: '你现在处于一种平和的状态。这是一种理想的基础情绪状态，有助于理性思考和有效决策。',
+        cognitive: '你的认知状态比较平衡，能够客观地看待事物。这种心态有利于身心健康。',
+        action: '可以利用这份平静，尝试进行一些需要专注的活动，如阅读或冥想。'
+      },
+      '悲伤': {
+        analysis: '悲伤是一种正常的情绪反应，通常与失去、挫败或失望有关。它提醒我们需要休息、调整或寻求支持。',
+        cognitive: '悲伤时我们往往会用全或无的思维看待事物。请记住，悲伤总会过去，就像天气一样，会变化的。',
+        action: '今晚做一件小事来照顾自己：泡个热水澡、听喜欢的音乐，或者给朋友打个电话。'
+      },
+      '焦虑': {
+        analysis: '焦虑是对未来不确定性的反应，它本身是一种保护机制。适度的焦虑可以帮助我们做好准备，但过度焦虑需要调节。',
+        cognitive: '焦虑常常与灾难化思维相关。试着问自己：最坏的结果真的会发生吗？我能应对吗？',
+        action: '进行3分钟的腹式呼吸：吸气4秒，屏住2秒，呼气6秒。重复5次，可以激活副交感神经。'
+      },
+      '愤怒': {
+        analysis: '愤怒是一种强烈的情绪，通常是因为感到被冒犯、挫折或不被尊重。它提醒我们某些界限被跨越了。',
+        cognitive: '愤怒时我们容易过度概括或夸大事实。试着在回应前等待10秒，给理智一点时间。',
+        action: '尝试进行身体扫描冥想，从脚到头慢慢感受身体，释放紧张。如果方便，可以散步10分钟。'
+      },
+      '恐惧': {
+        analysis: '恐惧是一种基本的生存机制，它提醒我们注意潜在的危险。适度的恐惧可以保护我们，但过度的恐惧会限制我们的行动。',
+        cognitive: '恐惧常常与灾难化思维相关。试着区分现实的威胁和想象的威胁。',
+        action: '尝试"面对恐惧"练习：列出你害怕的事情，从最不害怕的开始，逐步面对它们。'
+      },
+      '厌恶': {
+        analysis: '厌恶是一种保护性情绪，它帮助我们避开可能有害的事物。但过度的厌恶可能会影响我们的人际关系。',
+        cognitive: '厌恶时我们容易进行全或无的思维，将事物完全标签为"坏的"或"恶心的"。',
+        action: '尝试练习"接纳"：承认你的感受，但不要让它控制你的行为。'
+      },
+      '惊讶': {
+        analysis: '惊讶是对意外事件的自然反应。它可以是积极的（惊喜）或消极的（震惊）。',
+        cognitive: '惊讶时我们的思维会暂时停滞，这是正常的。给自己一点时间来处理新信息。',
+        action: '记录下这个惊讶的时刻，思考它对你的意义。'
+      },
+      '迷茫': {
+        analysis: '迷茫常常发生在我们面临选择或人生转折期。这是正常的，说明你在认真思考。',
+        cognitive: '迷茫时我们容易过度分析。试着把注意力从"应该做什么"转到"此刻能做什么"。',
+        action: '今晚写下3个你最近关心的事情，不需要答案，只是让它们浮出水面。'
+      },
+      '委屈': {
+        analysis: '委屈感通常意味着你认为自己的付出没有被看到或认可。这是很真实的感受。',
+        cognitive: '委屈感可能与读心术有关——你觉得别人"应该"理解你。但实际上，每个人的视角不同。',
+        action: '尝试用非防御性的方式表达你的感受：我觉得...而不是你总是...'
+      },
+      '自卑': {
+        analysis: '自卑感往往源于社会比较或不切实际的标准。记住，你的价值不是由成就决定的。',
+        cognitive: '自卑时我们容易进行心理过滤，只看到自己的不足。试着列出3个最近的成功经历。',
+        action: '今晚对自己说一句话：我已经尽力了，这已经足够好了。'
+      },
+      '感恩': {
+        analysis: '感恩是一种积极的情绪，它帮助我们关注生活中的美好和他人的付出。',
+        cognitive: '感恩的思维模式可以对抗消极情绪，增强幸福感。',
+        action: '今晚写下3件你今天感恩的事情，无论大小。'
+      },
+      '嫉妒': {
+        analysis: '嫉妒是一种复杂的情绪，通常与比较和匮乏感有关。它提醒我们关注自己的需求。',
+        cognitive: '嫉妒时我们容易进行社会比较，只看到别人的优点和自己的不足。',
+        action: '尝试将嫉妒转化为动力：思考你可以从别人身上学习什么，而不是单纯地比较。'
+      },
+      '孤独': {
+        analysis: '孤独感是人类的基本体验，它提醒我们需要连接和关系。',
+        cognitive: '孤独时我们容易进行自我孤立，认为自己是唯一有这种感受的人。',
+        action: '今晚联系一个朋友或家人，分享你的感受。'
+      },
+      '内疚': {
+        analysis: '内疚是一种道德情绪，它提醒我们关注自己的行为对他人的影响。',
+        cognitive: '内疚时我们容易进行过度自责，放大自己的错误。',
+        action: '尝试"修复"练习：如果你的行为伤害了别人，思考如何真诚地道歉或弥补。'
+      }
+    };
+
+    class IndexedDBManager {
+      constructor() {
+        this.dbName = 'emotionMirror';
+        this.dbVersion = 1;
+        this.db = null;
+      }
+
+      async init() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open(this.dbName, this.dbVersion);
+
+          request.onerror = (event) => {
+            console.error('IndexedDB 初始化失败:', event.target.error);
+            reject(event.target.error);
+          };
+
+          request.onsuccess = (event) => {
+            this.db = event.target.result;
+            resolve();
+          };
+
+          request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            
+            if (!db.objectStoreNames.contains('records')) {
+              db.createObjectStore('records', { keyPath: 'id' });
+            }
+            
+            if (!db.objectStoreNames.contains('goals')) {
+              db.createObjectStore('goals', { keyPath: 'id' });
+            }
+            
+            if (!db.objectStoreNames.contains('recycleBin')) {
+              db.createObjectStore('recycleBin', { keyPath: 'id' });
+            }
+          };
+        });
+      }
+
+      async saveRecord(record) {
+        await this.ensureInit();
+        
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['records'], 'readwrite');
+          const store = transaction.objectStore('records');
+          
+          const request = store.add({
+            id: this.generateId(),
+            timestamp: new Date().toISOString(),
+            ...record
+          });
+
+          request.onsuccess = () => resolve();
+          request.onerror = (event) => reject(event.target.error);
+        });
+      }
+
+      async getRecords() {
+        await this.ensureInit();
+        
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['records'], 'readonly');
+          const store = transaction.objectStore('records');
+          const request = store.getAll();
+
+          request.onsuccess = (event) => {
+            const records = event.target.result;
+            // 按时间倒序排序
+            records.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            // 只保留30天内的记录
+            const thirtyDaysAgo = new Date();
+            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+            const recentRecords = records.filter(record => 
+              new Date(record.timestamp) >= thirtyDaysAgo
+            );
+            resolve(recentRecords);
+          };
+          request.onerror = (event) => reject(event.target.error);
+        });
+      }
+
+      async saveGoal(goal, recoveredGoal = null) {
+        await this.ensureInit();
+        
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['goals'], 'readwrite');
+          const store = transaction.objectStore('goals');
+          
+          let goalData;
+          if (recoveredGoal) {
+            // 恢复目标时使用原有数据
+            goalData = {
+              ...recoveredGoal,
+              lastUpdated: new Date().toISOString()
+            };
+          } else {
+            // 新目标
+            goalData = {
+              id: this.generateId(),
+              text: goal,
+              completed: false,
+              createdAt: new Date().toISOString(),
+              deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7天期限
+              progress: 0,
+              target: 7, // 默认7天目标
+              lastUpdated: new Date().toISOString()
+            };
+          }
+          
+          const request = store.add(goalData);
+
+          request.onsuccess = () => resolve();
+          request.onerror = (event) => reject(event.target.error);
+        });
+      }
+
+      async getGoals() {
+        await this.ensureInit();
+        
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['goals'], 'readonly');
+          const store = transaction.objectStore('goals');
+          const request = store.getAll();
+
+          request.onsuccess = (event) => {
+            resolve(event.target.result);
+          };
+          request.onerror = (event) => reject(event.target.error);
+        });
+      }
+
+      async updateGoal(id, completed) {
+        await this.ensureInit();
+        
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['goals'], 'readwrite');
+          const store = transaction.objectStore('goals');
+          const request = store.get(id);
+
+          request.onsuccess = () => {
+            const goal = request.result;
+            goal.completed = completed;
+            store.put(goal);
+            resolve();
+          };
+          request.onerror = (event) => reject(event.target.error);
+        });
+      }
+
+      async deleteGoal(id) {
+        await this.ensureInit();
+        
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['goals'], 'readwrite');
+          const store = transaction.objectStore('goals');
+          const request = store.delete(id);
+
+          request.onsuccess = () => resolve();
+          request.onerror = (event) => reject(event.target.error);
+        });
+      }
+
+      async saveToRecycleBin(goal) {
+        await this.ensureInit();
+        
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['recycleBin'], 'readwrite');
+          const store = transaction.objectStore('recycleBin');
+          
+          const request = store.add({
+            ...goal,
+            deletedAt: new Date().toISOString()
+          });
+
+          request.onsuccess = () => resolve();
+          request.onerror = (event) => reject(event.target.error);
+        });
+      }
+
+      async getRecycleBin() {
+        await this.ensureInit();
+        
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['recycleBin'], 'readonly');
+          const store = transaction.objectStore('recycleBin');
+          const request = store.getAll();
+
+          request.onsuccess = (event) => {
+            const items = event.target.result;
+            items.sort((a, b) => new Date(b.deletedAt) - new Date(a.deletedAt));
+            resolve(items);
+          };
+          request.onerror = (event) => reject(event.target.error);
+        });
+      }
+
+      async recoverFromRecycleBin(id) {
+        await this.ensureInit();
+        
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['recycleBin'], 'readwrite');
+          const store = transaction.objectStore('recycleBin');
+          const request = store.get(id);
+
+          request.onsuccess = (event) => {
+            const goal = event.target.result;
+            if (goal) {
+              store.delete(id);
+              resolve(goal);
+            } else {
+              reject(new Error('目标不存在'));
+            }
+          };
+          request.onerror = (event) => reject(event.target.error);
+        });
+      }
+
+      async exportData() {
+        const records = await this.getRecords();
+        const goals = await this.getGoals();
+        
+        return {
+          version: '1.0',
+          exportDate: new Date().toISOString(),
+          records: records,
+          goals: goals
+        };
+      }
+
+      async importData(data) {
+        if (!data || !data.records || !data.goals) {
+          throw new Error('无效的数据格式');
+        }
+
+        await this.ensureInit();
+        
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction(['records', 'goals'], 'readwrite');
+          const recordsStore = transaction.objectStore('records');
+          const goalsStore = transaction.objectStore('goals');
+
+          // 清空现有数据
+          const clearRecords = recordsStore.clear();
+          const clearGoals = goalsStore.clear();
+
+          clearRecords.onsuccess = () => {
+            // 导入记录
+            data.records.forEach(record => {
+              recordsStore.add(record);
+            });
+          };
+
+          clearGoals.onsuccess = () => {
+            // 导入目标
+            data.goals.forEach(goal => {
+              goalsStore.add(goal);
+            });
+          };
+
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = (event) => reject(event.target.error);
+        });
+      }
+
+      async ensureInit() {
+        if (!this.db) {
+          await this.init();
+        }
+      }
+
+      generateId() {
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+          const r = Math.random() * 16 | 0;
+          const v = c === 'x' ? r : (r & 0x3 | 0x8);
+          return v.toString(16);
+        });
+      }
+    }
+
+    class EmotionAnalyzer {
+      constructor() {
+        this.storage = new IndexedDBManager();
+        this.conversationHistory = [];
+      }
+
+      analyze(text) {
+        this.conversationHistory.push(text);
+        if (this.conversationHistory.length > 5) {
+          this.conversationHistory.shift();
+        }
+
+        const normalized = text.toLowerCase();
+        const scores = {};
+
+        // 强度修饰词权重
+        const intensifiers = ['非常', '特别', '十分', '极其', '超级', '超', '很', '太'];
+        const reducer = ['有点', '稍微', '些许', '略微', '一点点', '不太'];
+        
+        // 计算强度修饰词得分
+        let intensityModifier = 1.0;
+        for (const word of intensifiers) {
+          if (normalized.includes(word)) intensityModifier += 0.3;
+        }
+        for (const word of reducer) {
+          if (normalized.includes(word)) intensityModifier -= 0.3;
+        }
+        intensityModifier = Math.max(0.5, Math.min(2.0, intensityModifier));
+
+        // 关键词边界检测和得分计算
+        for (const [emotion, keywords] of Object.entries(EMOTION_KEYWORDS)) {
+          scores[emotion] = 0;
+          for (const keyword of keywords) {
+            let position = 0;
+            while (position < normalized.length) {
+              const index = normalized.indexOf(keyword, position);
+              if (index === -1) break;
+              
+              // 关键词边界检测
+              const beforeChar = index > 0 ? normalized[index - 1] : '';
+              const afterChar = index + keyword.length < normalized.length ? normalized[index + keyword.length] : '';
+              const isWordBoundary = !beforeChar.match(/[a-z0-9\u4e00-\u9fa5]/) && !afterChar.match(/[a-z0-9\u4e00-\u9fa5]/);
+              
+              if (isWordBoundary) {
+                // 否定词检测
+                const isNegated = this.detectNegation(normalized, index, keyword.length);
+
+                if (isNegated) {
+                  scores[emotion] -= 1.5; // 增强否定权重
+                } else {
+                  scores[emotion] += 1.0 * intensityModifier;
+                }
+              }
+              
+              position = index + keyword.length;
+            }
+          }
+        }
+
+        // 改进否定短语识别
+        this.detectNegativePhrases(normalized, scores);
+
+        // 优化情绪分类阈值
+        let primaryEmotion = '平静';
+        let maxScore = -999;
+
+        for (const [emotion, score] of Object.entries(scores)) {
+          if (score > maxScore) {
+            maxScore = score;
+            primaryEmotion = emotion;
+          }
+        }
+
+        // 阈值判断
+        if (maxScore <= 0.5) {
+          const length = text.length;
+          const hasNegative = NEGATIVE_PHRASES.some(phrase => text.includes(phrase));
+          
+          if (hasNegative) {
+            primaryEmotion = '迷茫';
+          } else if (length < 20) {
+            primaryEmotion = '平静';
+          } else {
+            primaryEmotion = '迷茫';
+          }
+        }
+
+        // 增强特定情绪的识别
+        this.enhanceEmotionRecognition(normalized, scores);
+
+        // 重新计算最高分
+        maxScore = -999;
+        for (const [emotion, score] of Object.entries(scores)) {
+          if (score > maxScore) {
+            maxScore = score;
+            primaryEmotion = emotion;
+          }
+        }
+
+        // 上下文理解和情绪演变
+        primaryEmotion = this.considerContext(primaryEmotion, text);
+
+        const intensity = this.calculateIntensity(text, primaryEmotion, scores[primaryEmotion]);
+        const cbt = CBT_RESPONSES[primaryEmotion];
+
+        let response = {
+          emotion: primaryEmotion,
+          emotionName: primaryEmotion,
+          intensity: intensity,
+          analysis: cbt.analysis,
+          cognitive: cbt.cognitive,
+          action: cbt.action,
+          radarData: this.generateRadarData(primaryEmotion, intensity),
+          history: this.conversationHistory,
+          distortions: this.detectCognitiveDistortions(text)
+        };
+
+        if (this.conversationHistory.length > 1) {
+          response = this.enhanceResponse(response, text);
+        }
+
+        return response;
+      }
+
+      detectNegation(text, keywordIndex, keywordLength) {
+        // 检测否定词的影响范围
+        const negationWords = ['不', '没', '未', '别', '非', '无', '莫', '不要', '没有'];
+        const contextWindow = 10;
+        
+        const start = Math.max(0, keywordIndex - contextWindow);
+        const end = Math.min(text.length, keywordIndex + keywordLength + contextWindow);
+        const context = text.substring(start, end);
+        
+        for (const word of negationWords) {
+          if (context.includes(word)) {
+            // 计算否定词与关键词的距离
+            const negIndex = context.indexOf(word);
+            const distance = Math.abs(negIndex - (keywordIndex - start));
+            if (distance < 5) { // 距离小于5个字符认为有影响
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      detectNegativePhrases(text, scores) {
+        const negativePhrases = ['没有帮助', '没有用', '没用', '没帮助', '并没有'];
+        const transitionPhrases = ['但是', '可是', '然而', '虽然', '尽管'];
+        
+        // 否定短语处理
+        for (const phrase of negativePhrases) {
+          if (text.includes(phrase)) {
+            scores['迷茫'] += 0.8;
+            scores['悲伤'] += 0.5;
+            scores['焦虑'] += 0.3;
+          }
+        }
+        
+        // 转折短语处理（权重降低）
+        for (const phrase of transitionPhrases) {
+          if (text.includes(phrase)) {
+            // 转折短语不再直接增加迷茫得分，而是作为复合情绪的信号
+            // 检查转折前后的情绪词汇
+            const parts = text.split(phrase);
+            if (parts.length === 2) {
+              const before = parts[0];
+              const after = parts[1];
+              
+              // 检测转折前后的情绪
+              const beforeEmotions = this.detectEmotionsInText(before);
+              const afterEmotions = this.detectEmotionsInText(after);
+              
+              // 如果前后情绪不同，增加迷茫得分
+              if (beforeEmotions.length > 0 && afterEmotions.length > 0) {
+                const hasDifferentEmotions = !beforeEmotions.some(beforeEmotion => 
+                  afterEmotions.includes(beforeEmotion)
+                );
+                if (hasDifferentEmotions) {
+                  scores['迷茫'] += 0.5;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      detectEmotionsInText(text) {
+        const detectedEmotions = [];
+        for (const [emotion, keywords] of Object.entries(EMOTION_KEYWORDS)) {
+          for (const keyword of keywords) {
+            if (text.includes(keyword)) {
+              detectedEmotions.push(emotion);
+              break;
+            }
+          }
+        }
+        return detectedEmotions;
+      }
+
+      enhanceEmotionRecognition(text, scores) {
+        const emotionTriggers = {
+          '愤怒': ['生气', '特别生气', '很生气', '非常生气', '暴怒', '恼火', '烦躁', '怨恨'],
+          '开心': ['开心', '高兴', '快乐', '喜悦', '兴奋', '狂喜', '狂热', '陶醉'],
+          '悲伤': ['难过', '伤心', '悲伤', '沮丧', '失落', '绝望', '痛苦'],
+          '焦虑': ['焦虑', '紧张', '担心', '不安', '恐慌', '惶恐', '忧虑'],
+          '恐惧': ['恐惧', '害怕', '惊慌', '惊恐', '畏惧', '胆战心惊'],
+          '厌恶': ['厌恶', '恶心', '讨厌', '憎恶', '反感'],
+          '惊讶': ['惊讶', '惊奇', '震惊', '意外', '诧异'],
+          '迷茫': ['迷茫', '困惑', '不知所措', '无助', '彷徨'],
+          '委屈': ['委屈', '冤枉', '吃亏', '无奈', '受伤'],
+          '自卑': ['自卑', '不自信', '自我怀疑', '自我否定'],
+          '感恩': ['感恩', '感激', '感谢', '感动'],
+          '嫉妒': ['嫉妒', '妒忌', '吃醋', '眼红'],
+          '孤独': ['孤独', '孤单', '寂寞'],
+          '内疚': ['内疚', '愧疚', '自责', '悔恨']
+        };
+
+        for (const [emotion, triggers] of Object.entries(emotionTriggers)) {
+          for (const trigger of triggers) {
+            if (text.includes(trigger)) {
+              scores[emotion] += 2.0; // 增强触发词权重

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>测试页面</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    textarea { width: 100%; height: 100px; margin-bottom: 10px; }
+    .char-count { color: #666; font-size: 14px; }
+    button { padding: 10px 20px; background: #008B8B; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #006666; }
+    button:disabled { background: #ccc; cursor: not-allowed; }
+    .result { margin-top: 20px; padding: 15px; background: #f5f5f5; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>测试页面</h1>
+  
+  <textarea id="testInput" placeholder="输入测试文本..."></textarea>
+  <div class="char-count" id="charCount">0 / 2000</div>
+  <button id="testBtn">开始分析</button>
+  
+  <div class="result" id="result" style="display: none;">
+    <h3>分析结果</h3>
+    <div id="emotion"></div>
+    <div id="intensity"></div>
+    <div id="analysis"></div>
+  </div>
+
+  <script type="module">
+    import { EmotionAnalyzer, EMOTION_DATA } from './js/emotion.js';
+    
+    const analyzer = new EmotionAnalyzer();
+    
+    const input = document.getElementById('testInput');
+    const charCount = document.getElementById('charCount');
+    const btn = document.getElementById('testBtn');
+    const result = document.getElementById('result');
+    const emotionDiv = document.getElementById('emotion');
+    const intensityDiv = document.getElementById('intensity');
+    const analysisDiv = document.getElementById('analysis');
+    
+    const updateCharCount = () => {
+      const length = input.value.length;
+      charCount.textContent = `${length} / 2000`;
+      console.log('字数:', length);
+    };
+    
+    input.addEventListener('input', updateCharCount);
+    input.addEventListener('change', updateCharCount);
+    input.addEventListener('keyup', updateCharCount);
+    
+    btn.addEventListener('click', async () => {
+      console.log('按钮被点击');
+      
+      const content = input.value.trim();
+      
+      if (!content) {
+        alert('请输入内容');
+        return;
+      }
+      
+      btn.disabled = true;
+      btn.textContent = '分析中...';
+      
+      try {
+        const analysisResult = analyzer.analyze(content);
+        console.log('分析结果:', analysisResult);
+        
+        emotionDiv.textContent = `情绪: ${analysisResult.emotion}`;
+        intensityDiv.textContent = `强度: ${analysisResult.intensity}/10`;
+        analysisDiv.textContent = analysisResult.analysis;
+        
+        result.style.display = 'block';
+      } catch (error) {
+        console.error('分析失败:', error);
+        alert('分析失败: ' + error.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '开始分析';
+      }
+    });
+    
+    console.log('测试页面加载完成');
+    console.log('EMOTION_DATA:', EMOTION_DATA);
+  </script>
+</body>
+</html>

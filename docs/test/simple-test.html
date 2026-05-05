@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>简化测试页面</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    .error { color: red; }
+    .success { color: green; }
+  </style>
+</head>
+<body>
+  <h1>简化测试页面</h1>
+  <div id="testResults"></div>
+  
+  <script type="module">
+    const testResults = document.getElementById('testResults');
+    
+    function addResult(message, isSuccess) {
+      const div = document.createElement('div');
+      div.className = isSuccess ? 'success' : 'error';
+      div.textContent = message;
+      testResults.appendChild(div);
+    }
+    
+    // 测试1: 检查Chart.js
+    if (typeof Chart !== 'undefined') {
+      addResult('✅ Chart.js 加载成功', true);
+    } else {
+      addResult('❌ Chart.js 加载失败', false);
+    }
+    
+    // 测试2: 加载emotion.js
+    try {
+      import('./js/emotion.js').then(module => {
+        addResult('✅ emotion.js 加载成功', true);
+        
+        try {
+          const analyzer = new module.EmotionAnalyzer();
+          addResult('✅ EmotionAnalyzer 实例化成功', true);
+          
+          const result = analyzer.analyze('今天心情很好');
+          addResult(`✅ 情绪分析测试成功: ${result.emotion}`, true);
+        } catch (err) {
+          addResult(`❌ EmotionAnalyzer 测试失败: ${err.message}`, false);
+        }
+      }).catch(err => {
+        addResult(`❌ emotion.js 加载失败: ${err.message}`, false);
+      });
+    } catch (err) {
+      addResult(`❌ 导入emotion.js失败: ${err.message}`, false);
+    }
+    
+    // 测试3: 加载storage.js
+    try {
+      import('./js/storage.js').then(module => {
+        addResult('✅ storage.js 加载成功', true);
+        
+        try {
+          const storage = new module.default();
+          addResult('✅ IndexedDBManager 实例化成功', true);
+        } catch (err) {
+          addResult(`❌ IndexedDBManager 测试失败: ${err.message}`, false);
+        }
+      }).catch(err => {
+        addResult(`❌ storage.js 加载失败: ${err.message}`, false);
+      });
+    } catch (err) {
+      addResult(`❌ 导入storage.js失败: ${err.message}`, false);
+    }
+    
+    // 测试4: 加载ui.js
+    try {
+      import('./js/ui.js').then(module => {
+        addResult('✅ ui.js 加载成功', true);
+        
+        try {
+          const ui = new module.default();
+          addResult('✅ UIManager 实例化成功', true);
+        } catch (err) {
+          addResult(`❌ UIManager 测试失败: ${err.message}`, false);
+        }
+      }).catch(err => {
+        addResult(`❌ ui.js 加载失败: ${err.message}`, false);
+      });
+    } catch (err) {
+      addResult(`❌ 导入ui.js失败: ${err.message}`, false);
+    }
+    
+    // 测试5: 加载charts.js
+    try {
+      import('./js/charts.js').then(module => {
+        addResult('✅ charts.js 加载成功', true);
+        
+        try {
+          const renderer = new module.default();
+          addResult('✅ ChartRenderer 实例化成功', true);
+        } catch (err) {
+          addResult(`❌ ChartRenderer 测试失败: ${err.message}`, false);
+        }
+      }).catch(err => {
+        addResult(`❌ charts.js 加载失败: ${err.message}`, false);
+      });
+    } catch (err) {
+      addResult(`❌ 导入charts.js失败: ${err.message}`, false);
+    }
+  </script>
+</body>
+</html>

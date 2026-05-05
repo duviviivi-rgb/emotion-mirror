@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>测试页面</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <h1>测试页面</h1>
+  <p>测试JavaScript模块加载</p>
+  
+  <script type="module">
+    try {
+      console.log('开始加载模块');
+      import('./js/storage.js').then(module => {
+        console.log('storage.js 加载成功');
+      }).catch(err => {
+        console.error('storage.js 加载失败:', err);
+      });
+      
+      import('./js/emotion.js').then(module => {
+        console.log('emotion.js 加载成功');
+      }).catch(err => {
+        console.error('emotion.js 加载失败:', err);
+      });
+      
+      import('./js/charts.js').then(module => {
+        console.log('charts.js 加载成功');
+      }).catch(err => {
+        console.error('charts.js 加载失败:', err);
+      });
+      
+      import('./js/ui.js').then(module => {
+        console.log('ui.js 加载成功');
+      }).catch(err => {
+        console.error('ui.js 加载失败:', err);
+      });
+      
+      import('./js/app.js').then(module => {
+        console.log('app.js 加载成功');
+      }).catch(err => {
+        console.error('app.js 加载失败:', err);
+      });
+    } catch (error) {
+      console.error('模块加载失败:', error);
+    }
+  </script>
+</body>
+</html>

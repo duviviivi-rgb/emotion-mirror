@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今日情绪镜 - 简化版</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            resize: vertical;
+            font-size: 16px;
+        }
+        .char-count {
+            text-align: right;
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .btn {
+            background-color: #6366F1;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+        .btn:hover {
+            background-color: #4F46E5;
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+            display: none;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .error {
+            color: red;
+            margin: 10px 0;
+            display: none;
+        }
+        .debug {
+            margin-top: 20px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>今日情绪镜</h1>
+        
+        <textarea id="content" placeholder="今天发生了什么让你有感觉的事？"></textarea>
+        <div class="char-count">
+            <span id="charCount">0</span>/2000
+        </div>
+        <button class="btn" id="analyzeBtn">开始分析</button>
+        <div class="error" id="errorMsg"></div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>分析中...</p>
+        </div>
+        
+        <div class="result" id="result">
+            <h3>分析结果</h3>
+            <div id="analysis"></div>
+        </div>
+        
+        <div class="debug" id="debug"></div>
+    </div>
+    
+    <script>
+        // 日志函数
+        function log(message) {
+            const debug = document.getElementById('debug');
+            debug.innerHTML += '[' + new Date().toLocaleTimeString() + '] ' + message + '<br>';
+            console.log(message);
+        }
+        
+        // 初始化
+        log('页面加载完成');
+        
+        // DOM 元素
+        const content = document.getElementById('content');
+        const charCount = document.getElementById('charCount');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loading = document.getElementById('loading');
+        const errorMsg = document.getElementById('errorMsg');
+        const result = document.getElementById('result');
+        const analysis = document.getElementById('analysis');
+        
+        // 验证元素
+        log('验证DOM元素');
+        log('content: ' + (content ? '存在' : '不存在'));
+        log('charCount: ' + (charCount ? '存在' : '不存在'));
+        log('analyzeBtn: ' + (analyzeBtn ? '存在' : '不存在'));
+        log('loading: ' + (loading ? '存在' : '不存在'));
+        log('errorMsg: ' + (errorMsg ? '存在' : '不存在'));
+        log('result: ' + (result ? '存在' : '不存在'));
+        log('analysis: ' + (analysis ? '存在' : '不存在'));
+        
+        // 字数统计
+        content.addEventListener('input', function() {
+            log('输入事件触发');
+            const length = this.value.length;
+            charCount.textContent = length;
+            
+            if (length > 2000) {
+                this.value = this.value.substring(0, 2000);
+                charCount.textContent = 2000;
+            }
+        });
+        
+        // 分析按钮点击
+        analyzeBtn.addEventListener('click', function() {
+            log('分析按钮点击');
+            analyzeContent();
+        });
+        
+        // 分析内容
+        function analyzeContent() {
+            log('开始分析流程');
+            
+            const text = content.value.trim();
+            log('分析内容: ' + text.substring(0, 50) + '...');
+            
+            if (!text) {
+                errorMsg.textContent = '请输入内容';
+                errorMsg.style.display = 'block';
+                log('输入为空');
+                return;
+            }
+            
+            errorMsg.style.display = 'none';
+            loading.style.display = 'block';
+            result.style.display = 'none';
+            analyzeBtn.disabled = true;
+            log('重置状态');
+            
+            // 模拟分析
+            setTimeout(() => {
+                log('模拟分析完成');
+                
+                // 简单的情绪分析
+                let emotion = '平静';
+                let emotionEmoji = '😌';
+                
+                if (text.includes('开心') || text.includes('高兴')) {
+                    emotion = '开心';
+                    emotionEmoji = '😊';
+                } else if (text.includes('难过') || text.includes('伤心') || text.includes('不开心')) {
+                    emotion = '悲伤';
+                    emotionEmoji = '😢';
+                } else if (text.includes('焦虑') || text.includes('紧张')) {
+                    emotion = '焦虑';
+                    emotionEmoji = '😰';
+                } else if (text.includes('生气') || text.includes('愤怒')) {
+                    emotion = '愤怒';
+                    emotionEmoji = '😠';
+                }
+                
+                log('识别情绪: ' + emotion);
+                
+                // 显示结果
+                analysis.innerHTML = `
+                    <p><strong>情绪: </strong>${emotionEmoji} ${emotion}</p>
+                    <p><strong>分析: </strong>基于你的输入，你现在的情绪状态是 ${emotion}。</p>
+                    <p><strong>建议: </strong>保持良好的心态，积极面对生活。</p>
+                `;
+                
+                result.style.display = 'block';
+                loading.style.display = 'none';
+                analyzeBtn.disabled = false;
+                log('分析流程完成');
+            }, 1000);
+        }
+    </script>
+</body>
+</html>

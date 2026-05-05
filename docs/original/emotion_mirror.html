@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今日情绪镜</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .input-section {
+            margin: 20px 0;
+        }
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            resize: none;
+            font-size: 16px;
+        }
+        .char-count {
+            text-align: right;
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .btn {
+            background-color: #8B4513;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+        .btn:hover {
+            background-color: #A0522D;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+        }
+        .emotion-display {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #e3f2fd;
+            border-radius: 5px;
+        }
+        .emotion-emoji {
+            font-size: 48px;
+            margin-right: 20px;
+        }
+        .emotion-info h3 {
+            margin: 0;
+            color: #1976D2;
+        }
+        .analysis-content {
+            line-height: 1.6;
+        }
+        .analysis-content h4 {
+            color: #333;
+            margin-top: 15px;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .error {
+            color: red;
+            margin: 10px 0;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>今日情绪镜</h1>
+        <p style="text-align: center; color: #666;">每天3分钟，看见真实的自己</p>
+        
+        <div class="input-section">
+            <textarea id="content" placeholder="今天发生了什么让你有感觉的事？"></textarea>
+            <div class="char-count">
+                <span id="charCount">0</span>/2000
+            </div>
+            <button class="btn" id="analyzeBtn">照镜子</button>
+            <div class="error" id="errorMsg"></div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>分析中...</p>
+        </div>
+        
+        <div class="result" id="result" style="display: none;">
+            <div class="emotion-display" id="emotionDisplay">
+                <div class="emotion-emoji" id="emotionEmoji">😌</div>
+                <div class="emotion-info">
+                    <h3 id="emotionName">平静</h3>
+                    <p>当前主导情绪</p>
+                </div>
+            </div>
+            <div class="analysis-content" id="analysisContent"></div>
+        </div>
+    </div>
+    
+    <script>
+        // 情绪配置
+        const EMOTIONS = {
+            "平静": {"emoji": "😌", "color": "#95A5A6"},
+            "开心": {"emoji": "😊", "color": "#4CAF50"},
+            "悲伤": {"emoji": "😢", "color": "#2196F3"},
+            "焦虑": {"emoji": "😰", "color": "#FF9800"},
+            "愤怒": {"emoji": "😠", "color": "#F44336"}
+        };
+        
+        // 模拟情绪分析
+        function analyzeEmotion(content) {
+            content = content.toLowerCase();
+            if (content.includes("开心") || content.includes("高兴") || content.includes("快乐")) {
+                return { emotion: EMOTIONS["开心"], analysis: getAnalysis("开心") };
+            } else if (content.includes("悲伤") || content.includes("难过") || content.includes("伤心")) {
+                return { emotion: EMOTIONS["悲伤"], analysis: getAnalysis("悲伤") };
+            } else if (content.includes("焦虑") || content.includes("紧张") || content.includes("烦躁")) {
+                return { emotion: EMOTIONS["焦虑"], analysis: getAnalysis("焦虑") };
+            } else if (content.includes("愤怒") || content.includes("生气") || content.includes("恼火")) {
+                return { emotion: EMOTIONS["愤怒"], analysis: getAnalysis("愤怒") };
+            } else {
+                return { emotion: EMOTIONS["平静"], analysis: getAnalysis("平静") };
+            }
+        }
+        
+        // 生成分析报告
+        function getAnalysis(emotionName) {
+            const analyses = {
+                "开心": `
+## 🎭 情绪命名
+- 主要情绪：😊 开心
+- 判断依据：你提到了让你感到愉快的事情
+
+## 🧘 身体信号
+- 可能的身体反应：心跳加快，面部肌肉放松，嘴角上扬
+
+## 💭 认知模式
+- CBT 视角下的思维模式：积极乐观，关注正面事件
+
+## 🌙 今晚行动
+- 一个具体可执行的小建议：记录今天的美好时刻，与朋友分享你的快乐
+`,
+                "悲伤": `
+## 🎭 情绪命名
+- 主要情绪：😢 悲伤
+- 判断依据：你提到了让你感到难过的事情
+
+## 🧘 身体信号
+- 可能的身体反应：胸闷，眼睛酸涩，食欲下降
+
+## 💭 认知模式
+- CBT 视角下的思维模式：关注损失，可能存在过度泛化
+
+## 🌙 今晚行动
+- 一个具体可执行的小建议：给自己一些时间悲伤，然后做一件能让你稍微开心的事
+`,
+                "焦虑": `
+## 🎭 情绪命名
+- 主要情绪：😰 焦虑
+- 判断依据：你提到了让你感到紧张的事情
+
+## 🧘 身体信号
+- 可能的身体反应：心跳加速，手心出汗，呼吸急促
+
+## 💭 认知模式
+- CBT 视角下的思维模式：灾难化思维，过度担忧
+
+## 🌙 今晚行动
+- 一个具体可执行的小建议：尝试深呼吸练习，每次吸气4秒，呼气6秒，重复5次
+`,
+                "愤怒": `
+## 🎭 情绪命名
+- 主要情绪：😠 愤怒
+- 判断依据：你提到了让你感到生气的事情
+
+## 🧘 身体信号
+- 可能的身体反应：血压升高，肌肉紧张，心跳加快
+
+## 💭 认知模式
+- CBT 视角下的思维模式：全或无思维，过度归因
+
+## 🌙 今晚行动
+- 一个具体可执行的小建议：写下让你生气的事情，然后撕毁纸条，象征性地释放情绪
+`,
+                "平静": `
+## 🎭 情绪命名
+- 主要情绪：😌 平静
+- 判断依据：你的描述较为平和
+
+## 🧘 身体信号
+- 可能的身体反应：心跳正常，呼吸平稳，肌肉放松
+
+## 💭 认知模式
+- CBT 视角下的思维模式：理性客观，情绪稳定
+
+## 🌙 今晚行动
+- 一个具体可执行的小建议：冥想10分钟，关注当下的感受
+`
+            };
+            return analyses[emotionName] || analyses["平静"];
+        }
+        
+        // DOM 元素
+        const content = document.getElementById('content');
+        const charCount = document.getElementById('charCount');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loading = document.getElementById('loading');
+        const errorMsg = document.getElementById('errorMsg');
+        const result = document.getElementById('result');
+        const emotionEmoji = document.getElementById('emotionEmoji');
+        const emotionName = document.getElementById('emotionName');
+        const analysisContent = document.getElementById('analysisContent');
+        const emotionDisplay = document.getElementById('emotionDisplay');
+        
+        // 字数统计
+        content.addEventListener('input', function() {
+            const length = this.value.length;
+            charCount.textContent = length;
+            
+            // 限制最大字数
+            if (length > 2000) {
+                this.value = this.value.substring(0, 2000);
+                charCount.textContent = 2000;
+            }
+        });
+        
+        // 分析按钮点击
+        analyzeBtn.addEventListener('click', function() {
+            analyzeContent();
+        });
+        
+        // 快捷键
+        content.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                analyzeContent();
+            }
+        });
+        
+        // 分析内容
+        function analyzeContent() {
+            const text = content.value.trim();
+            
+            if (!text) {
+                errorMsg.textContent = '请输入内容';
+                errorMsg.style.display = 'block';
+                return;
+            }
+            
+            errorMsg.style.display = 'none';
+            loading.style.display = 'block';
+            result.style.display = 'none';
+            
+            // 模拟分析延迟
+            setTimeout(() => {
+                const result = analyzeEmotion(text);
+                
+                // 显示结果
+                emotionEmoji.textContent = result.emotion.emoji;
+                emotionName.textContent = result.emotion.name;
+                emotionDisplay.style.backgroundColor = result.emotion.color + '20';
+                emotionDisplay.style.borderLeft = '4px solid ' + result.emotion.color;
+                
+                analysisContent.innerHTML = result.analysis
+                    .replace(/## 🎭 情绪命名/g, '<h4>🎭 情绪命名</h4>')
+                    .replace(/## 🧘 身体信号/g, '<h4>🧘 身体信号</h4>')
+                    .replace(/## 💭 认知模式/g, '<h4>💭 认知模式</h4>')
+                    .replace(/## 🌙 今晚行动/g, '<h4>🌙 今晚行动</h4>')
+                    .replace(/\n/g, '<br>');
+                
+                result.style.display = 'block';
+                loading.style.display = 'none';
+            }, 1000);
+        }
+    </script>
+</body>
+</html>

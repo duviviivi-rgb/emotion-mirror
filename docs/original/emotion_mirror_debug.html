@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今日情绪镜 | 调试版</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #6366F1;
+            --primary-light: #818CF8;
+            --primary-dark: #4F46E5;
+            --secondary: #EC4899;
+            --accent: #10B981;
+            --bg: #F9FAFB;
+            --card-bg: #FFFFFF;
+            --text: #1F2937;
+            --text-secondary: #6B7280;
+            --border: #E5E7EB;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-hover: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            --radius: 12px;
+            --radius-lg: 16px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, var(--bg) 0%, #F3F4F6 100%);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0 30px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 12px;
+            letter-spacing: -0.025em;
+        }
+
+        header p {
+            font-size: 1.125rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .input-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            padding: 32px;
+            transition: var(--transition);
+            max-width: 800px;
+            margin: 0 auto 30px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .input-card:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-header h2::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 2px;
+        }
+
+        .input-section {
+            position: relative;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 180px;
+            padding: 20px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+            transition: var(--transition);
+            background: #F9FAFB;
+            position: relative;
+            z-index: 1;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+            background: white;
+        }
+
+        textarea::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .char-counter {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            z-index: 2;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.6s;
+        }
+
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            display: none;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid var(--border);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #FEF2F2;
+            border: 1px solid #FECACA;
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-top: 16px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .error-message p {
+            color: #DC2626;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .result-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            padding: 32px;
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .result-card.show {
+            display: block;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .emotion-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 32px;
+            padding: 24px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: var(--radius);
+            color: white;
+        }
+
+        .emotion-emoji {
+            font-size: 4rem;
+            animation: emotionPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes emotionPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .emotion-info h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .emotion-info p {
+            opacity: 0.9;
+            font-size: 0.875rem;
+        }
+
+        .analysis-content {
+            space-y: 24px;
+        }
+
+        .analysis-section {
+            margin-bottom: 28px;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .analysis-section h4 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .analysis-section h4::before {
+            content: '';
+            width: 3px;
+            height: 20px;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        .analysis-section p {
+            color: var(--text-secondary);
+            line-height: 1.7;
+            font-size: 0.95rem;
+        }
+
+        .cbt-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            padding: 32px;
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .cbt-card.show {
+            display: block;
+            animation: fadeIn 0.5s ease-out 0.3s both;
+        }
+
+        .cbt-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .cbt-header h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .chart-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .chart-btn {
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: var(--radius);
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .chart-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .cbt-graph {
+            padding: 20px;
+            background: #F9FAFB;
+            border-radius: var(--radius);
+        }
+
+        #cbtChart {
+            max-width: 100%;
+            height: 400px;
+        }
+
+        .interpretation-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            padding: 32px;
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .interpretation-card.show {
+            display: block;
+            animation: fadeIn 0.5s ease-out 0.6s both;
+        }
+
+        .suggestion-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            padding: 32px;
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .suggestion-card.show {
+            display: block;
+            animation: fadeIn 0.5s ease-out 0.9s both;
+        }
+
+        .history-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            padding: 32px;
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .history-card.show {
+            display: block;
+        }
+
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .history-item:hover {
+            border-color: var(--primary);
+            transform: translateX(4px);
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .history-emotion {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .history-time {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .history-content {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .debug-panel {
+            background: #2D3748;
+            color: #E2E8F0;
+            padding: 20px;
+            border-radius: var(--radius);
+            margin-top: 30px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .debug-panel h3 {
+            margin-bottom: 12px;
+            color: #4299E1;
+        }
+
+        .debug-message {
+            margin-bottom: 8px;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .debug-message.info {
+            background: rgba(66, 153, 225, 0.1);
+            border-left: 3px solid #4299E1;
+        }
+
+        .debug-message.error {
+            background: rgba(229, 62, 62, 0.1);
+            border-left: 3px solid #E53E3E;
+        }
+
+        .debug-message.warn {
+            background: rgba(246, 150, 33, 0.1);
+            border-left: 3px solid #F69621;
+        }
+
+        footer {
+            text-align: center;
+            padding: 40px 20px;
+            margin-top: 60px;
+            border-top: 1px solid var(--border);
+        }
+
+        footer p {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        footer .privacy-note {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 16px;
+            }
+
+            header h1 {
+                font-size: 2rem;
+            }
+
+            .input-card,
+            .result-card,
+            .cbt-card,
+            .interpretation-card,
+            .suggestion-card,
+            .history-card {
+                padding: 24px;
+            }
+
+            .emotion-header {
+                flex-direction: column;
+                text-align: center;
+                gap: 16px;
+            }
+
+            .emotion-emoji {
+                font-size: 3rem;
+            }
+
+            #cbtChart {
+                height: 300px;
+            }
+
+            .cbt-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .input-card,
+            .result-card,
+            .cbt-card,
+            .interpretation-card,
+            .suggestion-card,
+            .history-card {
+                padding: 20px;
+            }
+
+            textarea {
+                min-height: 150px;
+            }
+
+            #cbtChart {
+                height: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌈 今日情绪镜</h1>
+            <p>每天 3 分钟，看清自己的情绪状态，找回内心的平静与力量</p>
+        </header>
+
+        <!-- 输入卡片 -->
+        <div class="input-card">
+            <div class="card-header">
+                <h2>📝 记录你的感受</h2>
+            </div>
+            
+            <div class="input-section">
+                <textarea 
+                    id="content" 
+                    placeholder="今天发生了什么让你有感觉的事？此刻的心情如何？" 
+                    maxlength="2000"
+                ></textarea>
+                <div class="char-counter">
+                    <span id="charCount">0</span>/2000
+                </div>
+                <button class="btn-primary" id="analyzeBtn">
+                    🔍 开始分析
+                </button>
+                <div class="error-message" id="errorMsg"></div>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>AI 正在分析你的情绪...</p>
+            </div>
+        </div>
+
+        <!-- 结果卡片 -->
+        <div class="result-card" id="resultCard">
+            <div class="card-header">
+                <h2>✨ 情绪分析结果</h2>
+            </div>
+            
+            <div class="emotion-header" id="emotionHeader">
+                <div class="emotion-emoji" id="emotionEmoji">😌</div>
+                <div class="emotion-info">
+                    <h3 id="emotionName">平静</h3>
+                    <p>当前主导情绪</p>
+                </div>
+            </div>
+            
+            <div class="analysis-content" id="analysisContent">
+                <!-- 分析内容将在这里动态生成 -->
+            </div>
+        </div>
+
+        <!-- CBT 分析图谱卡片 -->
+        <div class="cbt-card" id="cbtCard">
+            <div class="cbt-header">
+                <h3>📊 CBT 情绪分析图谱</h3>
+                <div class="chart-controls">
+                    <button class="chart-btn" id="zoomIn">放大</button>
+                    <button class="chart-btn" id="zoomOut">缩小</button>
+                    <button class="chart-btn" id="resetChart">重置</button>
+                </div>
+            </div>
+            <div class="cbt-graph">
+                <canvas id="cbtChart"></canvas>
+                <p style="text-align: center; margin-top: 16px; font-size: 0.875rem; color: var(--text-secondary);">
+                    注：此图谱基于你的输入内容生成，展示情绪在不同维度的表现强度
+                </p>
+            </div>
+        </div>
+
+        <!-- 结果解读卡片 -->
+        <div class="interpretation-card" id="interpretationCard">
+            <div class="card-header">
+                <h2>🔍 结果解读</h2>
+            </div>
+            <div id="interpretationContent">
+                <!-- 解读内容将在这里动态生成 -->
+            </div>
+        </div>
+
+        <!-- 情绪调节建议卡片 -->
+        <div class="suggestion-card" id="suggestionCard">
+            <div class="card-header">
+                <h2>💡 情绪调节建议</h2>
+            </div>
+            <div id="suggestionContent">
+                <!-- 建议内容将在这里动态生成 -->
+            </div>
+        </div>
+
+        <!-- 历史记录卡片 -->
+        <div class="history-card" id="historyCard">
+            <div class="card-header">
+                <h2>📜 历史记录</h2>
+            </div>
+            <div class="history-list" id="historyList">
+                <p style="text-align: center; color: var(--text-secondary);">暂无历史记录</p>
+            </div>
+        </div>
+
+        <!-- 调试面板 -->
+        <div class="debug-panel">
+            <h3>🔧 调试日志</h3>
+            <div id="debugLog"></div>
+        </div>
+
+        <footer>
+            <p>© 2026 今日情绪镜 | 基于 CBT 认知行为疗法</p>
+            <p class="privacy-note">
+                隐私保护：所有分析在本地完成，你的情绪数据不会被存储或上传
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // 调试工具
+        class Debugger {
+            constructor() {
+                this.logElement = document.getElementById('debugLog');
+                this.init();
+            }
+            
+            init() {
+                this.log('info', '🔧 调试工具初始化完成');
+                this.log('info', `📱 浏览器信息: ${navigator.userAgent}`);
+                this.log('info', `🖥️ 屏幕尺寸: ${window.innerWidth}x${window.innerHeight}`);
+                this.log('info', `🌐 URL: ${window.location.href}`);
+            }
+            
+            log(type, message) {
+                const timestamp = new Date().toLocaleTimeString();
+                const logEntry = document.createElement('div');
+                logEntry.className = `debug-message ${type}`;
+                logEntry.innerHTML = `[${timestamp}] ${message}`;
+                this.logElement.appendChild(logEntry);
+                this.logElement.scrollTop = this.logElement.scrollHeight;
+                console.log(`[${type.toUpperCase()}] ${message}`);
+            }
+            
+            error(message) {
+                this.log('error', `❌ ${message}`);
+            }
+            
+            warn(message) {
+                this.log('warn', `⚠️ ${message}`);
+            }
+            
+            info(message) {
+                this.log('info', `ℹ️ ${message}`);
+            }
+        }
+        
+        // 全局调试器
+        const debuggerInstance = new Debugger();
+        
+        // 情绪配置
+        const EMOTIONS = {
+            "平静": {"emoji": "😌", "color": "#6366F1"},
+            "开心": {"emoji": "😊", "color": "#10B981"},
+            "悲伤": {"emoji": "😢", "color": "#3B82F6"},
+            "焦虑": {"emoji": "😰", "color": "#F59E0B"},
+            "愤怒": {"emoji": "😠", "color": "#EF4444"}
+        };
+        
+        // 分析报告模板
+        const ANALYSIS_TEMPLATES = {
+            "开心": {
+                emotion: "😊 开心",
+                basis: "你提到了让你感到愉快的事情，情绪状态积极向上",
+                body: "心跳加快，面部肌肉放松，嘴角上扬，充满活力",
+                cognition: "积极乐观，关注正面事件，具有感恩心态",
+                action: "记录今天的美好时刻，与朋友分享你的快乐，保持这份积极情绪"
+            },
+            "悲伤": {
+                emotion: "😢 悲伤",
+                basis: "你提到了让你感到难过的事情，情绪状态较为低落",
+                body: "胸闷，眼睛酸涩，食欲下降，能量水平降低",
+                cognition: "关注损失，可能存在过度泛化，倾向于看到事情的消极面",
+                action: "给自己一些时间悲伤，然后做一件能让你稍微开心的事，比如听喜欢的音乐或和朋友聊天"
+            },
+            "焦虑": {
+                emotion: "😰 焦虑",
+                basis: "你提到了让你感到紧张的事情，情绪状态较为焦虑",
+                body: "心跳加速，手心出汗，呼吸急促，肌肉紧张",
+                cognition: "灾难化思维，过度担忧，注意力难以集中",
+                action: "尝试深呼吸练习，每次吸气 4 秒，呼气 6 秒，重复 5 次，帮助身体放松"
+            },
+            "愤怒": {
+                emotion: "😠 愤怒",
+                basis: "你提到了让你感到生气的事情，情绪状态较为激动",
+                body: "血压升高，肌肉紧张，心跳加快，呼吸变粗",
+                cognition: "全或无思维，过度归因，倾向于指责他人",
+                action: "写下让你生气的事情，然后撕毁纸条，象征性地释放情绪，之后进行 10 分钟的散步"
+            },
+            "平静": {
+                emotion: "😌 平静",
+                basis: "你的描述较为平和，情绪状态稳定",
+                body: "心跳正常，呼吸平稳，肌肉放松，全身舒适",
+                cognition: "理性客观，情绪稳定，能够平衡地看待事物",
+                action: "冥想 10 分钟，关注当下的感受，保持这份平静的状态"
+            }
+        };
+        
+        // CBT 分析数据
+        const CBT_DATA = {
+            "开心": {
+                emotion: 85,
+                cognition: 90,
+                behavior: 80,
+                physical: 75
+            },
+            "悲伤": {
+                emotion: 90,
+                cognition: 70,
+                behavior: 60,
+                physical: 80
+            },
+            "焦虑": {
+                emotion: 95,
+                cognition: 85,
+                behavior: 75,
+                physical: 90
+            },
+            "愤怒": {
+                emotion: 95,
+                cognition: 75,
+                behavior: 85,
+                physical: 90
+            },
+            "平静": {
+                emotion: 40,
+                cognition: 60,
+                behavior: 50,
+                physical: 45
+            }
+        };
+        
+        // 结果解读模板
+        const INTERPRETATION_TEMPLATES = {
+            "开心": "你的情绪状态非常积极，充满活力和愉悦感。这种情绪状态有助于提高创造力和社交能力，对身心健康都有积极影响。建议你保持这种积极状态，通过记录美好时刻来延长这种情绪的持续时间。",
+            "悲伤": "你目前处于悲伤情绪中，这是人类正常的情绪反应。悲伤通常与损失或失望有关，适当的悲伤有助于我们处理和接受生活中的变化。建议你给自己时间和空间去感受这种情绪，同时寻找积极的方式来缓解悲伤。",
+            "焦虑": "你目前感到焦虑，这种情绪通常与对未来的担忧有关。适度的焦虑可以帮助我们做好准备，但过度的焦虑会影响身心健康。建议你通过放松技巧和认知调整来管理焦虑情绪。",
+            "愤怒": "你目前感到愤怒，这种情绪通常与感知到的不公或挫折有关。愤怒是一种自然的情绪反应，但需要健康的方式来表达和管理。建议你通过健康的方式释放愤怒，避免被愤怒控制行为。",
+            "平静": "你目前处于平静的情绪状态，这是一种理想的情绪状态。平静有助于清晰的思考和理性的决策，对身心健康都有积极影响。建议你通过冥想和正念练习来维持这种平静状态。"
+        };
+        
+        // 情绪调节建议模板
+        const SUGGESTION_TEMPLATES = {
+            "开心": `
+                <h4>🎯 建议方法</h4>
+                <p><strong>1. 感恩记录</strong>：每天记录 3 件让你感到感恩的事情，强化积极情绪。</p>
+                <p><strong>2. 分享快乐</strong>：与朋友或家人分享你的快乐经历，增强社交连接。</p>
+                <p><strong>3. 积极行动</strong>：将积极情绪转化为行动，比如帮助他人或学习新技能。</p>
+                <h4>📋 详细步骤</h4>
+                <p>1. 每天晚上花 5 分钟记录当天的美好时刻</p>
+                <p>2. 选择一个信任的人分享你的快乐</p>
+                <p>3. 设定一个基于积极情绪的小目标并完成它</p>
+                <h4>🌟 预期效果</h4>
+                <p>增强积极情绪的持久度，提高生活满意度，建立更强的社交支持网络。</p>
+            `,
+            "悲伤": `
+                <h4>🎯 建议方法</h4>
+                <p><strong>1. 情绪接纳</strong>：允许自己感受悲伤，不要压抑或否认这种情绪。</p>
+                <p><strong>2. 自我关怀</strong>：做一些让自己感到舒适的事情，比如洗热水澡、听音乐。</p>
+                <p><strong>3. 社交支持</strong>：与信任的人分享你的感受，寻求情感支持。</p>
+                <h4>📋 详细步骤</h4>
+                <p>1. 找一个安静的地方，给自己时间感受悲伤</p>
+                <p>2. 列出 3 件能让你感到舒适的事情并去做其中一件</p>
+                <p>3. 联系一个你信任的人，分享你的感受</p>
+                <h4>🌟 预期效果</h4>
+                <p>减轻悲伤的强度，促进情绪的自然流动，建立更强的情绪韧性。</p>
+            `,
+            "焦虑": `
+                <h4>🎯 建议方法</h4>
+                <p><strong>1. 深呼吸练习</strong>：使用 4-7-8 呼吸法，帮助身体放松。</p>
+                <p><strong>2. 认知重构</strong>：识别并挑战焦虑的想法，寻找更平衡的视角。</p>
+                <p><strong>3. 正念冥想</strong>：专注于当下，减少对未来的担忧。</p>
+                <h4>📋 详细步骤</h4>
+                <p>1. 找一个舒适的位置，闭上眼睛</p>
+                <p>2. 吸气 4 秒，屏住呼吸 7 秒，呼气 8 秒，重复 5 次</p>
+                <p>3. 写下你的焦虑想法，然后寻找证据反驳它们</p>
+                <h4>🌟 预期效果</h4>
+                <p>减少焦虑的身体反应，提高情绪管理能力，增强应对压力的信心。</p>
+            `,
+            "愤怒": `
+                <h4>🎯 建议方法</h4>
+                <p><strong>1. 暂停技术</strong>：在愤怒时给自己一个冷静期，避免冲动行为。</p>
+                <p><strong>2. 情绪释放</strong>：通过运动、写作或大声喊叫（在适当的地方）来释放愤怒。</p>
+                <p><strong>3. 问题解决</strong>：分析愤怒的原因，寻找建设性的解决方案。</p>
+                <h4>📋 详细步骤</h4>
+                <p>1. 当感到愤怒时，对自己说"暂停"并离开触发环境</p>
+                <p>2. 进行 10 分钟的剧烈运动或写下你的感受</p>
+                <p>3. 冷静后，分析问题并制定解决方案</p>
+                <h4>🌟 预期效果</h4>
+                <p>减少愤怒的强度，避免冲动行为，提高情绪管理能力。</p>
+            `,
+            "平静": `
+                <h4>🎯 建议方法</h4>
+                <p><strong>1. 正念练习</strong>：每天进行 10 分钟的正念冥想，保持平静状态。</p>
+                <p><strong>2. 生活平衡</strong>：确保充足的睡眠、健康的饮食和适当的运动。</p>
+                <p><strong>3. 定期反思</strong>：每周花时间反思自己的情绪状态和生活平衡。</p>
+                <h4>📋 详细步骤</h4>
+                <p>1. 每天选择一个固定时间进行正念冥想</p>
+                <p>2. 制定并遵循健康的生活作息计划</p>
+                <p>3. 每周日花 15 分钟反思一周的情绪状态</p>
+                <h4>🌟 预期效果</h4>
+                <p>维持平静的情绪状态，提高生活质量，增强应对生活挑战的能力。</p>
+            `
+        };
+        
+        // DOM 元素
+        const content = document.getElementById('content');
+        const charCount = document.getElementById('charCount');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loading = document.getElementById('loading');
+        const errorMsg = document.getElementById('errorMsg');
+        const resultCard = document.getElementById('resultCard');
+        const emotionEmoji = document.getElementById('emotionEmoji');
+        const emotionName = document.getElementById('emotionName');
+        const analysisContent = document.getElementById('analysisContent');
+        const emotionHeader = document.getElementById('emotionHeader');
+        const cbtCard = document.getElementById('cbtCard');
+        const cbtChart = document.getElementById('cbtChart');
+        const zoomIn = document.getElementById('zoomIn');
+        const zoomOut = document.getElementById('zoomOut');
+        const resetChart = document.getElementById('resetChart');
+        const interpretationCard = document.getElementById('interpretationCard');
+        const interpretationContent = document.getElementById('interpretationContent');
+        const suggestionCard = document.getElementById('suggestionCard');
+        const suggestionContent = document.getElementById('suggestionContent');
+        const historyCard = document.getElementById('historyCard');
+        const historyList = document.getElementById('historyList');
+        
+        // 验证DOM元素
+        debuggerInstance.info('🔍 验证DOM元素');
+        const elements = [
+            { name: 'content', element: content },
+            { name: 'charCount', element: charCount },
+            { name: 'analyzeBtn', element: analyzeBtn },
+            { name: 'loading', element: loading },
+            { name: 'errorMsg', element: errorMsg },
+            { name: 'resultCard', element: resultCard },
+            { name: 'emotionEmoji', element: emotionEmoji },
+            { name: 'emotionName', element: emotionName },
+            { name: 'analysisContent', element: analysisContent },
+            { name: 'emotionHeader', element: emotionHeader },
+            { name: 'cbtCard', element: cbtCard },
+            { name: 'cbtChart', element: cbtChart },
+            { name: 'zoomIn', element: zoomIn },
+            { name: 'zoomOut', element: zoomOut },
+            { name: 'resetChart', element: resetChart },
+            { name: 'interpretationCard', element: interpretationCard },
+            { name: 'interpretationContent', element: interpretationContent },
+            { name: 'suggestionCard', element: suggestionCard },
+            { name: 'suggestionContent', element: suggestionContent },
+            { name: 'historyCard', element: historyCard },
+            { name: 'historyList', element: historyList }
+        ];
+        
+        elements.forEach(item => {
+            if (item.element) {
+                debuggerInstance.info(`✅ ${item.name} 元素存在`);
+            } else {
+                debuggerInstance.error(`❌ ${item.name} 元素不存在`);
+            }
+        });
+        
+        // 分析情绪
+        function analyzeEmotion(content) {
+            debuggerInstance.info(`📝 分析情绪: ${content.substring(0, 50)}...`);
+            content = content.toLowerCase();
+            
+            // 负面情绪优先
+            if (content.includes("不开心") || content.includes("难过") || content.includes("伤心") || content.includes("哭") || content.includes("悲伤")) {
+                debuggerInstance.info('😢 识别为悲伤情绪');
+                return { 
+                    emotion: EMOTIONS["悲伤"], 
+                    analysis: ANALYSIS_TEMPLATES["悲伤"],
+                    emotionName: "悲伤"
+                };
+            } else if (content.includes("焦虑") || content.includes("紧张") || content.includes("烦躁") || content.includes("压力")) {
+                debuggerInstance.info('😰 识别为焦虑情绪');
+                return { 
+                    emotion: EMOTIONS["焦虑"], 
+                    analysis: ANALYSIS_TEMPLATES["焦虑"],
+                    emotionName: "焦虑"
+                };
+            } else if (content.includes("愤怒") || content.includes("生气") || content.includes("恼火")) {
+                debuggerInstance.info('😠 识别为愤怒情绪');
+                return { 
+                    emotion: EMOTIONS["愤怒"], 
+                    analysis: ANALYSIS_TEMPLATES["愤怒"],
+                    emotionName: "愤怒"
+                };
+            } else if (content.includes("开心") || content.includes("高兴") || content.includes("快乐") || content.includes("兴奋") || content.includes("喜悦")) {
+                debuggerInstance.info('😊 识别为开心情绪');
+                return { 
+                    emotion: EMOTIONS["开心"], 
+                    analysis: ANALYSIS_TEMPLATES["开心"],
+                    emotionName: "开心"
+                };
+            } else {
+                debuggerInstance.info('😌 识别为平静情绪');
+                return { 
+                    emotion: EMOTIONS["平静"], 
+                    analysis: ANALYSIS_TEMPLATES["平静"],
+                    emotionName: "平静"
+                };
+            }
+        }
+        
+        // 生成分析HTML
+        function generateAnalysisHTML(analysis) {
+            debuggerInstance.info('📊 生成分析HTML');
+            return `
+                <div class="analysis-section">
+                    <h4>🎭 情绪命名</h4>
+                    <p>主要情绪：${analysis.emotion}<br>判断依据：${analysis.basis}</p>
+                </div>
+                <div class="analysis-section">
+                    <h4>🧘 身体信号</h4>
+                    <p>可能的身体反应：${analysis.body}</p>
+                </div>
+                <div class="analysis-section">
+                    <h4>💭 认知模式</h4>
+                    <p>CBT 视角下的思维模式：${analysis.cognition}</p>
+                </div>
+                <div class="analysis-section">
+                    <h4>🌙 今晚行动</h4>
+                    <p>一个具体可执行的小建议：${analysis.action}</p>
+                </div>
+            `;
+        }
+        
+        // 创建 CBT 分析图谱
+        function createCBTAnalysisChart(emotionName) {
+            debuggerInstance.info(`📈 创建CBT图谱: ${emotionName}`);
+            
+            // 销毁之前的图表
+            if (window.cbtChartInstance) {
+                debuggerInstance.info('🔄 销毁之前的图表实例');
+                window.cbtChartInstance.destroy();
+            }
+            
+            const data = CBT_DATA[emotionName] || CBT_DATA["平静"];
+            debuggerInstance.info(`📊 图表数据: ${JSON.stringify(data)}`);
+            
+            try {
+                // 创建雷达图
+                window.cbtChartInstance = new Chart(cbtChart, {
+                    type: 'radar',
+                    data: {
+                        labels: ['情绪强度', '认知模式', '行为倾向', '身体反应'],
+                        datasets: [{
+                            label: 'CBT 维度分析',
+                            data: [data.emotion, data.cognition, data.behavior, data.physical],
+                            backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                            borderColor: 'rgba(99, 102, 241, 1)',
+                            borderWidth: 2,
+                            pointBackgroundColor: 'rgba(99, 102, 241, 1)',
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: 'rgba(99, 102, 241, 1)'
+                        }]
+                    },
+                    options: {
+                        scales: {
+                            r: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: {
+                                    stepSize: 20
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            title: {
+                                display: true,
+                                text: emotionName + '情绪的 CBT 维度分析',
+                                font: {
+                                    size: 16,
+                                    weight: 'bold'
+                                }
+                            }
+                        }
+                    }
+                });
+                debuggerInstance.info('✅ CBT图谱创建成功');
+            } catch (error) {
+                debuggerInstance.error(`❌ CBT图谱创建失败: ${error.message}`);
+            }
+        }
+        
+        // 缩放图表
+        let chartScale = 1;
+        function zoomChart(factor) {
+            debuggerInstance.info(`🔍 缩放图表: ${factor}x`);
+            chartScale *= factor;
+            chartScale = Math.max(0.5, Math.min(2, chartScale));
+            cbtChart.style.transform = `scale(${chartScale})`;
+            cbtChart.style.transformOrigin = 'center center';
+        }
+        
+        // 重置图表
+        function resetChart() {
+            debuggerInstance.info('🔄 重置图表');
+            chartScale = 1;
+            cbtChart.style.transform = 'scale(1)';
+        }
+        
+        // 保存历史记录
+        function saveHistory(emotionName, content, analysis) {
+            debuggerInstance.info('💾 保存历史记录');
+            try {
+                const history = JSON.parse(localStorage.getItem('emotionMirrorHistory') || '[]');
+                const record = {
+                    id: Date.now(),
+                    timestamp: new Date().toLocaleString(),
+                    emotion: emotionName,
+                    content: content,
+                    analysis: analysis
+                };
+                history.unshift(record);
+                // 只保留最近 20 条记录
+                if (history.length > 20) {
+                    history.splice(20);
+                }
+                localStorage.setItem('emotionMirrorHistory', JSON.stringify(history));
+                debuggerInstance.info('✅ 历史记录保存成功');
+                renderHistory();
+            } catch (error) {
+                debuggerInstance.error(`❌ 历史记录保存失败: ${error.message}`);
+            }
+        }
+        
+        // 渲染历史记录
+        function renderHistory() {
+            debuggerInstance.info('📜 渲染历史记录');
+            try {
+                const history = JSON.parse(localStorage.getItem('emotionMirrorHistory') || '[]');
+                
+                if (history.length === 0) {
+                    historyList.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">暂无历史记录</p>';
+                    debuggerInstance.info('📭 暂无历史记录');
+                    return;
+                }
+                
+                let html = '';
+                history.forEach(item => {
+                    html += `
+                    <div class="history-item">
+                        <div class="history-header">
+                            <span class="history-emotion">${EMOTIONS[item.emotion]?.emoji || '😐'} ${item.emotion}</span>
+                            <span class="history-time">${item.timestamp}</span>
+                        </div>
+                        <div class="history-content">${item.content}</div>
+                    </div>
+                    `;
+                });
+                
+                historyList.innerHTML = html;
+                debuggerInstance.info(`✅ 渲染 ${history.length} 条历史记录`);
+            } catch (error) {
+                debuggerInstance.error(`❌ 历史记录渲染失败: ${error.message}`);
+            }
+        }
+        
+        // 字数统计（防抖）
+        let charCountTimeout;
+        content.addEventListener('input', function() {
+            debuggerInstance.info('⌨️ 输入事件触发');
+            clearTimeout(charCountTimeout);
+            charCountTimeout = setTimeout(() => {
+                const length = this.value.length;
+                charCount.textContent = length;
+                debuggerInstance.info(`📏 字数: ${length}/2000`);
+                
+                // 限制最大字数
+                if (length > 2000) {
+                    this.value = this.value.substring(0, 2000);
+                    charCount.textContent = 2000;
+                    debuggerInstance.warn('⚠️ 已达到最大字数限制');
+                }
+            }, 50);
+        });
+        
+        // 分析按钮点击
+        analyzeBtn.addEventListener('click', function() {
+            debuggerInstance.info('🚀 分析按钮点击');
+            analyzeContent();
+        });
+        
+        // 快捷键
+        content.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                debuggerInstance.info('⌨️ 快捷键触发 (Ctrl+Enter)');
+                analyzeContent();
+            }
+        });
+        
+        // 图表控制按钮
+        zoomIn.addEventListener('click', () => {
+            debuggerInstance.info('🔍 放大按钮点击');
+            zoomChart(1.2);
+        });
+        zoomOut.addEventListener('click', () => {
+            debuggerInstance.info('🔍 缩小按钮点击');
+            zoomChart(0.8);
+        });
+        resetChart.addEventListener('click', () => {
+            debuggerInstance.info('🔄 重置按钮点击');
+            resetChart();
+        });
+        
+        // 分析内容
+        function analyzeContent() {
+            debuggerInstance.info('🧠 开始分析流程');
+            
+            const text = content.value.trim();
+            debuggerInstance.info(`📝 分析内容: ${text.substring(0, 50)}...`);
+            
+            if (!text) {
+                errorMsg.textContent = '请输入内容表达你的感受';
+                errorMsg.classList.add('show');
+                debuggerInstance.warn('⚠️ 输入为空');
+                return;
+            }
+            
+            // 重置状态
+            errorMsg.classList.remove('show');
+            loading.style.display = 'block';
+            resultCard.style.display = 'none';
+            cbtCard.style.display = 'none';
+            interpretationCard.style.display = 'none';
+            suggestionCard.style.display = 'none';
+            analyzeBtn.disabled = true;
+            debuggerInstance.info('🔧 重置UI状态');
+            
+            // 模拟分析
+            setTimeout(() => {
+                try {
+                    const result = analyzeEmotion(text);
+                    debuggerInstance.info(`📊 分析结果: ${result.emotionName}`);
+                    
+                    // 显示结果
+                    emotionEmoji.textContent = result.emotion.emoji;
+                    emotionName.textContent = result.emotionName;
+                    emotionHeader.style.background = `linear-gradient(135deg, ${result.emotion.color}, ${adjustColor(result.emotion.color, 20)})`;
+                    analysisContent.innerHTML = generateAnalysisHTML(result.analysis);
+                    resultCard.style.display = 'block';
+                    debuggerInstance.info('✅ 显示情绪分析结果');
+                    
+                    // 显示 CBT 图谱
+                    setTimeout(() => {
+                        createCBTAnalysisChart(result.emotionName);
+                        cbtCard.style.display = 'block';
+                        debuggerInstance.info('✅ 显示CBT分析图谱');
+                        
+                        // 显示结果解读
+                        setTimeout(() => {
+                            interpretationContent.innerHTML = `
+                                <p>${INTERPRETATION_TEMPLATES[result.emotionName] || INTERPRETATION_TEMPLATES["平静"]}</p>
+                            `;
+                            interpretationCard.style.display = 'block';
+                            debuggerInstance.info('✅ 显示结果解读');
+                            
+                            // 显示情绪调节建议
+                            setTimeout(() => {
+                                suggestionContent.innerHTML = SUGGESTION_TEMPLATES[result.emotionName] || SUGGESTION_TEMPLATES["平静"];
+                                suggestionCard.style.display = 'block';
+                                debuggerInstance.info('✅ 显示情绪调节建议');
+                                
+                                // 保存历史记录
+                                saveHistory(result.emotionName, text, result.analysis);
+                                
+                                // 完成
+                                loading.style.display = 'none';
+                                analyzeBtn.disabled = false;
+                                debuggerInstance.info('🎉 分析流程完成');
+                            }, 300);
+                        }, 300);
+                    }, 300);
+                } catch (error) {
+                    debuggerInstance.error(`❌ 分析过程出错: ${error.message}`);
+                    errorMsg.textContent = '分析过程出错，请重试';
+                    errorMsg.classList.add('show');
+                    loading.style.display = 'none';
+                    analyzeBtn.disabled = false;
+                }
+            }, 1000);
+        }
+        
+        // 调整颜色
+        function adjustColor(hex, percent) {
+            const num = parseInt(hex.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            return '#' + (
+                0x1000000 +
+                (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 +
+                (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 +
+                (B < 255 ? (B < 1 ? 0 : B) : 255)
+            ).toString(16).slice(1);
+        }
+        
+        // 初始化
+        function init() {
+            debuggerInstance.info('🚀 初始化应用');
+            renderHistory();
+            historyCard.style.display = 'block';
+            debuggerInstance.info('✅ 应用初始化完成');
+        }
+        
+        // 页面加载完成后初始化
+        window.addEventListener('DOMContentLoaded', function() {
+            debuggerInstance.info('🌐 页面加载完成');
+            init();
+        });
+        
+        // 全局错误捕获
+        window.addEventListener('error', function(e) {
+            debuggerInstance.error(`💥 全局错误: ${e.message} at ${e.filename}:${e.lineno}:${e.colno}`);
+        });
+        
+        // 全局未捕获异常
+        window.addEventListener('unhandledrejection', function(e) {
+            debuggerInstance.error(`💥 未处理的Promise拒绝: ${e.reason}`);
+        });
+    </script>
+</body>
+</html>

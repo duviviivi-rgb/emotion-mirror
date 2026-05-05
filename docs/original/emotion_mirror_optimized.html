@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今日情绪镜 - 优化版</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366F1;
+            --primary-light: #818CF8;
+            --primary-dark: #4F46E5;
+            --secondary: #EC4899;
+            --accent: #10B981;
+            --bg: #F9FAFB;
+            --card-bg: #FFFFFF;
+            --text: #1F2937;
+            --text-secondary: #6B7280;
+            --border: #E5E7EB;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-hover: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            --radius: 12px;
+            --radius-lg: 16px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, var(--bg) 0%, #F3F4F6 100%);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0 30px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 12px;
+            letter-spacing: -0.025em;
+        }
+
+        header p {
+            font-size: 1.125rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .input-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            padding: 32px;
+            transition: var(--transition);
+            max-width: 800px;
+            margin: 0 auto 30px;
+        }
+
+        .input-card:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-header h2::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 2px;
+        }
+
+        .input-section {
+            position: relative;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 180px;
+            padding: 20px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+            transition: var(--transition);
+            background: #F9FAFB;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+            background: white;
+        }
+
+        textarea::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .char-counter {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.6s;
+        }
+
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            display: none;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid var(--border);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #FEF2F2;
+            border: 1px solid #FECACA;
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-top: 16px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .error-message p {
+            color: #DC2626;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .result-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            padding: 32px;
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .result-card.show {
+            display: block;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .emotion-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 32px;
+            padding: 24px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: var(--radius);
+            color: white;
+        }
+
+        .emotion-emoji {
+            font-size: 4rem;
+            animation: emotionPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes emotionPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .emotion-info h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .emotion-info p {
+            opacity: 0.9;
+            font-size: 0.875rem;
+        }
+
+        .analysis-content {
+            space-y: 24px;
+        }
+
+        .analysis-section {
+            margin-bottom: 28px;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .analysis-section h4 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .analysis-section h4::before {
+            content: '';
+            width: 3px;
+            height: 20px;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        .analysis-section p {
+            color: var(--text-secondary);
+            line-height: 1.7;
+            font-size: 0.95rem;
+        }
+
+        .emotion-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .emotion-tag {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: white;
+        }
+
+        .emotion-tag.happy {
+            background: #10B981;
+        }
+
+        .emotion-tag.sad {
+            background: #3B82F6;
+        }
+
+        .emotion-tag.anxious {
+            background: #F59E0B;
+        }
+
+        .emotion-tag.angry {
+            background: #EF4444;
+        }
+
+        .emotion-tag.calm {
+            background: #6366F1;
+        }
+
+        .debug-panel {
+            background: #2D3748;
+            color: #E2E8F0;
+            padding: 20px;
+            border-radius: var(--radius);
+            margin-top: 30px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.875rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .debug-panel h3 {
+            margin-bottom: 12px;
+            color: #4299E1;
+        }
+
+        .debug-message {
+            margin-bottom: 8px;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .debug-message.info {
+            background: rgba(66, 153, 225, 0.1);
+            border-left: 3px solid #4299E1;
+        }
+
+        .debug-message.error {
+            background: rgba(229, 62, 62, 0.1);
+            border-left: 3px solid #E53E3E;
+        }
+
+        .debug-message.warn {
+            background: rgba(246, 150, 33, 0.1);
+            border-left: 3px solid #F69621;
+        }
+
+        footer {
+            text-align: center;
+            padding: 40px 20px;
+            margin-top: 60px;
+            border-top: 1px solid var(--border);
+        }
+
+        footer p {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        footer .privacy-note {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 16px;
+            }
+
+            header h1 {
+                font-size: 2rem;
+            }
+
+            .input-card,
+            .result-card {
+                padding: 24px;
+            }
+
+            .emotion-header {
+                flex-direction: column;
+                text-align: center;
+                gap: 16px;
+            }
+
+            .emotion-emoji {
+                font-size: 3rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .input-card,
+            .result-card {
+                padding: 20px;
+            }
+
+            textarea {
+                min-height: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌈 今日情绪镜</h1>
+            <p>每天 3 分钟，看清自己的情绪状态，找回内心的平静与力量</p>
+        </header>
+
+        <!-- 输入卡片 -->
+        <div class="input-card">
+            <div class="card-header">
+                <h2>📝 记录你的感受</h2>
+            </div>
+            
+            <div class="input-section">
+                <textarea 
+                    id="content" 
+                    placeholder="今天发生了什么让你有感觉的事？此刻的心情如何？" 
+                    maxlength="2000"
+                ></textarea>
+                <div class="char-counter">
+                    <span id="charCount">0</span>/2000
+                </div>
+                <button class="btn-primary" id="analyzeBtn">
+                    🔍 开始分析
+                </button>
+                <div class="error-message" id="errorMsg"></div>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>AI 正在分析你的情绪...</p>
+            </div>
+        </div>
+
+        <!-- 结果卡片 -->
+        <div class="result-card" id="resultCard">
+            <div class="card-header">
+                <h2>✨ 情绪分析结果</h2>
+            </div>
+            
+            <div class="emotion-header" id="emotionHeader">
+                <div class="emotion-emoji" id="emotionEmoji">😌</div>
+                <div class="emotion-info">
+                    <h3 id="emotionName">平静</h3>
+                    <p>当前主导情绪</p>
+                </div>
+            </div>
+            
+            <div class="emotion-tags" id="emotionTags"></div>
+            
+            <div class="analysis-content" id="analysisContent">
+                <!-- 分析内容将在这里动态生成 -->
+            </div>
+        </div>
+
+        <!-- 调试面板 -->
+        <div class="debug-panel">
+            <h3>🔧 调试日志</h3>
+            <div id="debugLog"></div>
+        </div>
+
+        <footer>
+            <p>© 2026 今日情绪镜 | 基于 CBT 认知行为疗法</p>
+            <p class="privacy-note">
+                隐私保护：所有分析在本地完成，你的情绪数据不会被存储或上传
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // 调试工具
+        class Debugger {
+            constructor() {
+                this.logElement = document.getElementById('debugLog');
+                this.init();
+            }
+            
+            init() {
+                this.log('info', '🔧 调试工具初始化完成');
+                this.log('info', `📱 浏览器信息: ${navigator.userAgent}`);
+            }
+            
+            log(type, message) {
+                const timestamp = new Date().toLocaleTimeString();
+                const logEntry = document.createElement('div');
+                logEntry.className = `debug-message ${type}`;
+                logEntry.innerHTML = `[${timestamp}] ${message}`;
+                this.logElement.appendChild(logEntry);
+                this.logElement.scrollTop = this.logElement.scrollHeight;
+                console.log(`[${type.toUpperCase()}] ${message}`);
+            }
+            
+            error(message) {
+                this.log('error', `❌ ${message}`);
+            }
+            
+            warn(message) {
+                this.log('warn', `⚠️ ${message}`);
+            }
+            
+            info(message) {
+                this.log('info', `ℹ️ ${message}`);
+            }
+        }
+        
+        // 全局调试器
+        const debuggerInstance = new Debugger();
+        
+        // 情绪配置
+        const EMOTIONS = {
+            "开心": {"emoji": "😊", "color": "#10B981", "class": "happy"},
+            "悲伤": {"emoji": "😢", "color": "#3B82F6", "class": "sad"},
+            "焦虑": {"emoji": "😰", "color": "#F59E0B", "class": "anxious"},
+            "愤怒": {"emoji": "😠", "color": "#EF4444", "class": "angry"},
+            "平静": {"emoji": "😌", "color": "#6366F1", "class": "calm"}
+        };
+        
+        // 分析报告模板
+        const ANALYSIS_TEMPLATES = {
+            "开心": {
+                emotion: "😊 开心",
+                basis: "你提到了让你感到愉快的事情，情绪状态积极向上",
+                body: "心跳加快，面部肌肉放松，嘴角上扬，充满活力",
+                cognition: "积极乐观，关注正面事件，具有感恩心态",
+                action: "记录今天的美好时刻，与朋友分享你的快乐，保持这份积极情绪"
+            },
+            "悲伤": {
+                emotion: "😢 悲伤",
+                basis: "你提到了让你感到难过的事情，情绪状态较为低落",
+                body: "胸闷，眼睛酸涩，食欲下降，能量水平降低",
+                cognition: "关注损失，可能存在过度泛化，倾向于看到事情的消极面",
+                action: "给自己一些时间悲伤，然后做一件能让你稍微开心的事，比如听喜欢的音乐或和朋友聊天"
+            },
+            "焦虑": {
+                emotion: "😰 焦虑",
+                basis: "你提到了让你感到紧张的事情，情绪状态较为焦虑",
+                body: "心跳加速，手心出汗，呼吸急促，肌肉紧张",
+                cognition: "灾难化思维，过度担忧，注意力难以集中",
+                action: "尝试深呼吸练习，每次吸气 4 秒，呼气 6 秒，重复 5 次，帮助身体放松"
+            },
+            "愤怒": {
+                emotion: "😠 愤怒",
+                basis: "你提到了让你感到生气的事情，情绪状态较为激动",
+                body: "血压升高，肌肉紧张，心跳加快，呼吸变粗",
+                cognition: "全或无思维，过度归因，倾向于指责他人",
+                action: "写下让你生气的事情，然后撕毁纸条，象征性地释放情绪，之后进行 10 分钟的散步"
+            },
+            "平静": {
+                emotion: "😌 平静",
+                basis: "你的描述较为平和，情绪状态稳定",
+                body: "心跳正常，呼吸平稳，肌肉放松，全身舒适",
+                cognition: "理性客观，情绪稳定，能够平衡地看待事物",
+                action: "冥想 10 分钟，关注当下的感受，保持这份平静的状态"
+            }
+        };
+        
+        // 否定词列表
+        const NEGATIVE_WORDS = ['不', '没', '未', '非', '无', '别', '不要', '没有', '并非'];
+        
+        // 情绪关键词（包含否定形式）
+        const EMOTION_KEYWORDS = {
+            "开心": {
+                positive: ['开心', '高兴', '快乐', '兴奋', '喜悦', '愉快', '欢乐', '欣喜', '雀跃', '兴奋'],
+                negative: ['不开心', '不高兴', '不快乐', '不兴奋', '不喜悦', '不愉快']
+            },
+            "悲伤": {
+                positive: ['悲伤', '难过', '伤心', '哭', '悲痛', '哀伤', '忧伤', '痛苦', '忧郁', '沮丧'],
+                negative: ['不悲伤', '不难过', '不伤心', '不哭', '不悲痛']
+            },
+            "焦虑": {
+                positive: ['焦虑', '紧张', '烦躁', '压力', '担忧', '不安', '惶恐', '忧虑', '焦躁', '心慌'],
+                negative: ['不焦虑', '不紧张', '不烦躁', '没压力', '不担忧']
+            },
+            "愤怒": {
+                positive: ['愤怒', '生气', '恼火', '愤怒', '暴怒', '气愤', '恼怒', '发火', '大怒', '气愤'],
+                negative: ['不愤怒', '不生气', '不恼火', '不暴怒']
+            }
+        };
+        
+        // DOM 元素
+        const content = document.getElementById('content');
+        const charCount = document.getElementById('charCount');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loading = document.getElementById('loading');
+        const errorMsg = document.getElementById('errorMsg');
+        const resultCard = document.getElementById('resultCard');
+        const emotionEmoji = document.getElementById('emotionEmoji');
+        const emotionName = document.getElementById('emotionName');
+        const analysisContent = document.getElementById('analysisContent');
+        const emotionHeader = document.getElementById('emotionHeader');
+        const emotionTags = document.getElementById('emotionTags');
+        
+        // 分析情绪（优化版）
+        function analyzeEmotion(content) {
+            debuggerInstance.info(`📝 分析情绪: ${content.substring(0, 50)}...`);
+            content = content.toLowerCase();
+            
+            const detectedEmotions = [];
+            let dominantEmotion = "平静";
+            let maxScore = 0;
+            
+            // 分析每种情绪
+            for (const [emotion, keywords] of Object.entries(EMOTION_KEYWORDS)) {
+                let score = 0;
+                
+                // 检查正面关键词
+                for (const keyword of keywords.positive) {
+                    if (content.includes(keyword)) {
+                        // 检查是否有否定词
+                        let hasNegative = false;
+                        for (const negWord of NEGATIVE_WORDS) {
+                            const negPattern = negWord + keyword;
+                            if (content.includes(negPattern)) {
+                                hasNegative = true;
+                                break;
+                            }
+                        }
+                        if (!hasNegative) {
+                            score += 2; // 正面关键词得分
+                            debuggerInstance.info(`🎯 检测到 ${emotion} 的正面关键词: ${keyword}`);
+                        }
+                    }
+                }
+                
+                // 检查否定关键词
+                for (const keyword of keywords.negative) {
+                    if (content.includes(keyword)) {
+                        score -= 1; // 否定关键词扣分
+                        debuggerInstance.info(`🎯 检测到 ${emotion} 的否定关键词: ${keyword}`);
+                    }
+                }
+                
+                // 如果得分大于0，认为检测到该情绪
+                if (score > 0) {
+                    detectedEmotions.push({ name: emotion, score: score });
+                    if (score > maxScore) {
+                        maxScore = score;
+                        dominantEmotion = emotion;
+                    }
+                }
+            }
+            
+            // 如果没有检测到情绪，默认为平静
+            if (detectedEmotions.length === 0) {
+                detectedEmotions.push({ name: "平静", score: 1 });
+                dominantEmotion = "平静";
+            }
+            
+            debuggerInstance.info(`📊 检测到的情绪: ${detectedEmotions.map(e => e.name).join(', ')}`);
+            debuggerInstance.info(`👑 主导情绪: ${dominantEmotion}`);
+            
+            return {
+                dominantEmotion: dominantEmotion,
+                detectedEmotions: detectedEmotions,
+                emotion: EMOTIONS[dominantEmotion],
+                analysis: ANALYSIS_TEMPLATES[dominantEmotion]
+            };
+        }
+        
+        // 生成分析HTML
+        function generateAnalysisHTML(analysis) {
+            debuggerInstance.info('📊 生成分析HTML');
+            return `
+                <div class="analysis-section">
+                    <h4>🎭 情绪命名</h4>
+                    <p>主要情绪：${analysis.emotion}<br>判断依据：${analysis.basis}</p>
+                </div>
+                <div class="analysis-section">
+                    <h4>🧘 身体信号</h4>
+                    <p>可能的身体反应：${analysis.body}</p>
+                </div>
+                <div class="analysis-section">
+                    <h4>💭 认知模式</h4>
+                    <p>CBT 视角下的思维模式：${analysis.cognition}</p>
+                </div>
+                <div class="analysis-section">
+                    <h4>🌙 今晚行动</h4>
+                    <p>一个具体可执行的小建议：${analysis.action}</p>
+                </div>
+            `;
+        }
+        
+        // 生成情绪标签
+        function generateEmotionTags(emotions) {
+            debuggerInstance.info('🏷️ 生成情绪标签');
+            let html = '';
+            emotions.forEach(emotion => {
+                const emotionData = EMOTIONS[emotion.name];
+                if (emotionData) {
+                    html += `
+                        <span class="emotion-tag ${emotionData.class}">
+                            ${emotionData.emoji} ${emotion.name} (${emotion.score})
+                        </span>
+                    `;
+                }
+            });
+            return html;
+        }
+        
+        // 字数统计（防抖）
+        let charCountTimeout;
+        content.addEventListener('input', function() {
+            debuggerInstance.info('⌨️ 输入事件触发');
+            clearTimeout(charCountTimeout);
+            charCountTimeout = setTimeout(() => {
+                const length = this.value.length;
+                charCount.textContent = length;
+                debuggerInstance.info(`📏 字数: ${length}/2000`);
+                
+                // 限制最大字数
+                if (length > 2000) {
+                    this.value = this.value.substring(0, 2000);
+                    charCount.textContent = 2000;
+                    debuggerInstance.warn('⚠️ 已达到最大字数限制');
+                }
+            }, 50);
+        });
+        
+        // 分析按钮点击
+        analyzeBtn.addEventListener('click', function() {
+            debuggerInstance.info('🚀 分析按钮点击');
+            analyzeContent();
+        });
+        
+        // 快捷键
+        content.addEventListener('keydown', function(e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                debuggerInstance.info('⌨️ 快捷键触发 (Ctrl+Enter)');
+                analyzeContent();
+            }
+        });
+        
+        // 分析内容
+        function analyzeContent() {
+            debuggerInstance.info('🧠 开始分析流程');
+            
+            const text = content.value.trim();
+            debuggerInstance.info(`📝 分析内容: ${text.substring(0, 50)}...`);
+            
+            if (!text) {
+                errorMsg.textContent = '请输入内容表达你的感受';
+                errorMsg.classList.add('show');
+                debuggerInstance.warn('⚠️ 输入为空');
+                return;
+            }
+            
+            // 重置状态
+            errorMsg.classList.remove('show');
+            loading.style.display = 'block';
+            resultCard.style.display = 'none';
+            analyzeBtn.disabled = true;
+            debuggerInstance.info('🔧 重置UI状态');
+            
+            // 模拟分析
+            setTimeout(() => {
+                try {
+                    const result = analyzeEmotion(text);
+                    debuggerInstance.info(`📊 分析结果: ${result.dominantEmotion}`);
+                    
+                    // 显示结果
+                    emotionEmoji.textContent = result.emotion.emoji;
+                    emotionName.textContent = result.dominantEmotion;
+                    emotionHeader.style.background = `linear-gradient(135deg, ${result.emotion.color}, ${adjustColor(result.emotion.color, 20)})`;
+                    analysisContent.innerHTML = generateAnalysisHTML(result.analysis);
+                    emotionTags.innerHTML = generateEmotionTags(result.detectedEmotions);
+                    resultCard.style.display = 'block';
+                    debuggerInstance.info('✅ 显示情绪分析结果');
+                    
+                    // 完成
+                    loading.style.display = 'none';
+                    analyzeBtn.disabled = false;
+                    debuggerInstance.info('🎉 分析流程完成');
+                } catch (error) {
+                    debuggerInstance.error(`❌ 分析过程出错: ${error.message}`);
+                    errorMsg.textContent = '分析过程出错，请重试';
+                    errorMsg.classList.add('show');
+                    loading.style.display = 'none';
+                    analyzeBtn.disabled = false;
+                }
+            }, 1000);
+        }
+        
+        // 调整颜色
+        function adjustColor(hex, percent) {
+            const num = parseInt(hex.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            return '#' + (
+                0x1000000 +
+                (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 +
+                (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 +
+                (B < 255 ? (B < 1 ? 0 : B) : 255)
+            ).toString(16).slice(1);
+        }
+        
+        // 初始化
+        function init() {
+            debuggerInstance.info('🚀 初始化应用');
+        }
+        
+        // 页面加载完成后初始化
+        window.addEventListener('DOMContentLoaded', function() {
+            debuggerInstance.info('🌐 页面加载完成');
+            init();
+        });
+    </script>
+</body>
+</html>
