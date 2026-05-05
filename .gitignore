@@ -5,3 +5,14 @@ node_modules/
 *.cache
 __pycache__/
 .workbuddy/
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+*.bat
